@@ -10,6 +10,7 @@ const cookieParser = require('cookie-parser');
 const bodyParser = require('body-parser');
 const cors = require('cors');
 const apiRouter = require('./apiRouter');
+const { startAuctionJob } = require('./services/auction');
 const wellKnownRouter = require('./wellKnownRouter');
 const webmanifestResourceRoute = require('./resources/webmanifest');
 const robotsTxtRoute = require('./resources/robotsTxt');
@@ -50,4 +51,6 @@ app.get('/sitemap-:resource', sitemapResourceRoute);
 app.listen(PORT, () => {
   // eslint-disable-next-line no-console
   console.log(`API server listening on ${PORT}`);
+  // Auctions end on time here too (server/index.js starts this job in production)
+  startAuctionJob();
 });

@@ -36,6 +36,7 @@ const passport = require('passport');
 
 const auth = require('./auth');
 const apiRouter = require('./apiRouter');
+const { startAuctionJob } = require('./services/auction');
 const wellKnownRouter = require('./wellKnownRouter');
 const webmanifestResourceRoute = require('./resources/webmanifest');
 const robotsTxtRoute = require('./resources/robotsTxt');
@@ -351,12 +352,17 @@ if (cspEnabled) {
   });
 }
 
+// Auctions end on time: accepts the highest bid, declines the rest, closes the listing.
+// Started once the server is listening, stopped on shutdown.
+let auctionJob = null;
+
 const server = app.listen(PORT, () => {
   const mode = dev ? 'development' : 'production';
   console.log(`Listening to port ${PORT} in ${mode} mode`); // eslint-disable-line no-console
   if (dev) {
     console.log(`Open http://localhost:${PORT}/ and start hacking!\n`); // eslint-disable-line no-console
   }
+  auctionJob = startAuctionJob();
 });
 
 // Graceful shutdown:
@@ -364,6 +370,7 @@ const server = app.listen(PORT, () => {
 ['SIGINT', 'SIGTERM'].forEach(signal => {
   process.on(signal, () => {
     console.log('Shutting down...'); // eslint-disable-line no-console
+    auctionJob?.stop();
     server.close(() => {
       console.log('Server shut down.'); // eslint-disable-line no-console
     });

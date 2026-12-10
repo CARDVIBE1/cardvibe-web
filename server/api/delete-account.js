@@ -27,6 +27,16 @@ const stripeRelatedStatesForNegotiation = [
   'state/changes-requested',
   'state/completed',
 ];
+// Auctions: a bid still open, a won auction waiting for payment, and the purchase steps after it
+const stripeRelatedStatesForAuction = [
+  'state/bid-placed',
+  'state/bid-accepted',
+  'state/pending-payment',
+  'state/purchased',
+  'state/delivered',
+  'state/disputed',
+  'state/received',
+];
 const stripeRelatedStatesForDigitalDownload = [
   'state/pending-payment',
   'state/purchased',
@@ -70,6 +80,12 @@ module.exports = (req, res) => {
       states: stripeRelatedStatesForDigitalDownload.join(','),
     });
 
+  const ongoingAuctionsWithIncompletePaymentProcessing = () =>
+    sdk.transactions.query({
+      processNames: 'cardvibe-auction',
+      states: stripeRelatedStatesForAuction.join(','),
+    });
+
   // The user's membership subscription (Stripe Billing) is ours, not Sharetribe's, so
   // deleteFromStripe doesn't end it. It's cancelled after the account is deleted.
   let membershipCustomerId = null;
@@ -80,6 +96,7 @@ module.exports = (req, res) => {
     ongoingPurchasesWithIncompletePaymentProcessing(),
     ongoingNegotiationsWithIncompletePaymentProcessing(),
     ongoingDigitalDownloadsWithIncompletePaymentProcessing(),
+    ongoingAuctionsWithIncompletePaymentProcessing(),
   ])
     .then(responses => {
       if (hasOngoingTransactionsWithIncompletePaymentProcessing(responses)) {

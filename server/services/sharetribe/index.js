@@ -2,7 +2,8 @@ const flexIntegrationSdk = require('sharetribe-flex-integration-sdk');
 
 /**
  * Sharetribe Integration API. It acts as the marketplace itself, not as a user, so it can write
- * what users can't change themselves: profile metadata and user permissions.
+ * what users can't change themselves: profile and listing metadata, user permissions, and
+ * operator transitions.
  *
  * Needs SHARETRIBE_INTEGRATION_SDK_CLIENT_ID and SHARETRIBE_INTEGRATION_SDK_CLIENT_SECRET
  * (Console > Build > Advanced > Applications, an Integration API application).
@@ -34,7 +35,7 @@ const getIntegrationSdk = () => {
   return integrationSdk;
 };
 
-const toUUID = userId => (userId instanceof UUID ? userId : new UUID(userId));
+const toUUID = id => (id instanceof UUID ? id : new UUID(id));
 
 /**
  * @param {string|UUID} userId
@@ -79,9 +80,98 @@ const updateUserPermissions = (userId, { postListings, initiateTransactions }) =
     initiateTransactions: initiateTransactions ? PERMISSION_ALLOW : PERMISSION_DENY,
   });
 
+/**
+ * Sets profile private data keys (readable only by the user). Other keys are kept.
+ *
+ * @param {string|UUID} userId
+ * @param {Object} privateData
+ * @returns {Promise<Object>} The raw SDK response
+ */
+const updateUserPrivateData = (userId, privateData) =>
+  getIntegrationSdk().users.updateProfile({ id: toUUID(userId), privateData });
+
+/**
+ * @param {string|UUID} listingId
+ * @param {Object} [queryParams] e.g. { include: ['author'] }
+ * @returns {Promise<Object|null>} The response body ({ data, included }), null when there is no
+ *   such listing
+ */
+const showListing = async (listingId, queryParams = {}) => {
+  try {
+    const response = await getIntegrationSdk().listings.show({
+      id: toUUID(listingId),
+      ...queryParams,
+    });
+    return response.data;
+  } catch (e) {
+    if (e?.status === 404) {
+      return null;
+    }
+    throw e;
+  }
+};
+
+/**
+ * Listings in any state, unless `states` narrows it down. Supports pub_* filters for keys with a
+ * search schema. 100 listings per page at most.
+ *
+ * @param {Object} params
+ * @returns {Promise<Object>} The response body ({ data, meta })
+ */
+const queryListings = params =>
+  getIntegrationSdk()
+    .listings.query(params)
+    .then(response => response.data);
+
+/**
+ * Updates listing attributes. In publicData, privateData and metadata, other keys are kept.
+ *
+ * @param {string|UUID} listingId
+ * @param {Object} attributes e.g. { metadata }
+ * @returns {Promise<Object>} The raw SDK response
+ */
+const updateListing = (listingId, attributes) =>
+  getIntegrationSdk().listings.update({ id: toUUID(listingId), ...attributes });
+
+/**
+ * Closes a published listing: it leaves the search and can't get new transactions.
+ *
+ * @param {string|UUID} listingId
+ * @returns {Promise<Object>} The raw SDK response
+ */
+const closeListing = listingId => getIntegrationSdk().listings.close({ id: toUUID(listingId) });
+
+/**
+ * @param {Object} params e.g. { listingId, processNames, lastTransitions, page, perPage }
+ * @returns {Promise<Object>} The response body ({ data, meta })
+ */
+const queryTransactions = params =>
+  getIntegrationSdk()
+    .transactions.query(params)
+    .then(response => response.data);
+
+/**
+ * Makes an operator transition.
+ *
+ * @param {Object} options
+ * @param {string|UUID} options.transactionId
+ * @param {string} options.transition e.g. 'transition/accept-bid'
+ * @param {Object} [options.params]
+ * @returns {Promise<Object>} The raw SDK response
+ */
+const transitionTransaction = ({ transactionId, transition, params = {} }) =>
+  getIntegrationSdk().transactions.transition({ id: toUUID(transactionId), transition, params });
+
 module.exports = {
   isIntegrationApiConfigured,
   showUser,
   updateUserMetadata,
   updateUserPermissions,
+  updateUserPrivateData,
+  showListing,
+  queryListings,
+  updateListing,
+  closeListing,
+  queryTransactions,
+  transitionTransaction,
 };

@@ -11,6 +11,7 @@ const {
   throwErrorIfNegotiationOfferHasInvalidHistory,
 } = require('../api-util/negotiation');
 const { sanitizePushPaymentBodyParams } = require('../api-util/pushPaymentMethodValidation');
+const { auctionPaymentLineItems, isAuctionTransaction } = require('../services/auction');
 const {
   createCookieTokenStore,
   getSdk,
@@ -154,12 +155,21 @@ module.exports = (req, res) => {
       const { providerCommission, customerCommission } =
         commissionAsset?.type === 'jsonAsset' ? commissionAsset.attributes.data : {};
 
-      lineItems = transactionLineItems(
-        listing,
-        getFullOrderData(orderData, bodyParams, currency, existingOffers),
-        providerCommission,
-        customerCommission
-      );
+      // An auction's winner pays the winning bid, which the server reads from the transaction
+      lineItems = isAuctionTransaction(transaction)
+        ? auctionPaymentLineItems({
+            transaction,
+            listing,
+            orderData,
+            providerCommission,
+            customerCommission,
+          })
+        : transactionLineItems(
+            listing,
+            getFullOrderData(orderData, bodyParams, currency, existingOffers),
+            providerCommission,
+            customerCommission
+          );
 
       // If the client sends expectedPayinTotal (checkout payment flows), ensure it
       assertExpectedPayinTotal(lineItems, orderData?.expectedPayinTotal);

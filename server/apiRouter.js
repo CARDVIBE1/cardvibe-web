@@ -22,6 +22,7 @@ const syncMembership = require('./api/membership/sync-membership');
 const createMembershipCheckout = require('./api/membership/create-checkout-session');
 const createMembershipBillingPortal = require('./api/membership/create-billing-portal-session');
 const stripeWebhooks = require('./api/stripe/webhooks');
+const placeAuctionBid = require('./api/auctions/place-bid');
 
 const createUserWithIdp = require('./api/auth/createUserWithIdp');
 
@@ -68,6 +69,9 @@ router.get('/membership', middleware.auth, getMembership);
 router.post('/membership/sync', middleware.auth, syncMembership);
 router.post('/membership/checkout', middleware.auth, createMembershipCheckout);
 router.post('/membership/billing-portal', middleware.auth, createMembershipBillingPortal);
+
+// Auctions: members bid through the server, which checks the bid against the auction
+router.post('/auctions/bid', middleware.auth, placeAuctionBid);
 
 // Stripe sends its events here. The body stays raw, because the signature is checked against it.
 // server/index.js keeps its JSON parser off this path.

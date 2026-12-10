@@ -11,6 +11,7 @@ const {
   fetchCommission,
 } = require('../api-util/sdk');
 const { sanitizePushPaymentBodyParams } = require('../api-util/pushPaymentMethodValidation');
+const { assertNotAuctionListing } = require('../services/auction');
 
 const { Money } = sharetribeSdk.types;
 
@@ -71,6 +72,9 @@ module.exports = (req, res) => {
     .then(([showListingResponse, fetchAssetsResponse]) => {
       const listing = showListingResponse.data.data;
       const commissionAsset = fetchAssetsResponse.data.data[0];
+
+      // Bids on auctions go through /api/auctions/bid, which checks them
+      assertNotAuctionListing(listing);
 
       const currency = listing.attributes.price?.currency || orderData.currency;
       const { providerCommission, customerCommission } =

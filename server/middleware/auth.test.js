@@ -1,6 +1,6 @@
 jest.mock('../api-util/sdk');
 
-const { getSdk, handleError } = require('../api-util/sdk');
+const { createCookieTokenStore, getSdk, handleError } = require('../api-util/sdk');
 const auth = require('./auth');
 
 const currentUser = { id: { uuid: 'user-1' }, type: 'currentUser', attributes: {} };
@@ -19,6 +19,8 @@ describe('auth middleware', () => {
   });
 
   it('adds the logged-in user to the request', async () => {
+    const tokenStore = { name: 'cookie token store' };
+    createCookieTokenStore.mockReturnValue(tokenStore);
     getSdk.mockReturnValue({
       currentUser: { show: () => Promise.resolve({ data: { data: currentUser } }) },
     });
@@ -28,6 +30,9 @@ describe('auth middleware', () => {
     expect(next).toHaveBeenCalledWith();
     expect(req.currentUser).toBe(currentUser);
     expect(req.tokenUserId).toBe('user-1');
+    // The same token store is used for the user and handed on to the endpoint
+    expect(getSdk.mock.calls[0][2]).toBe(tokenStore);
+    expect(req.tokenStore).toBe(tokenStore);
   });
 
   it('turns logged-out visitors away without logging an error', async () => {
