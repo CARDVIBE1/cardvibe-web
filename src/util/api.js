@@ -151,3 +151,26 @@ export const createUserWithIdp = body => {
 export const deleteUserAccount = body => {
   return post('/api/delete-account', body);
 };
+
+// Memberships (Stripe Billing). See server/api/membership/.
+//
+// The plans, and the current user's membership as it is in Stripe right now.
+export const fetchMembership = () => {
+  return request('/api/membership', { method: methods.GET });
+};
+
+// Brings the current user's membership up to date with Stripe when Stripe sends them back.
+// body: { sessionId } after Checkout, {} after the billing portal.
+export const syncMembership = body => {
+  return post('/api/membership/sync', body);
+};
+
+// Stripe Checkout URL for a new membership. body: { planId }
+export const createMembershipCheckout = body => {
+  return post('/api/membership/checkout', body);
+};
+
+// Stripe customer portal URL. body: { planId? } (opens the portal on changing to that plan)
+export const createMembershipBillingPortal = body => {
+  return post('/api/membership/billing-portal', body);
+};

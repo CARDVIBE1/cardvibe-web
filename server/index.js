@@ -60,6 +60,10 @@ const CSP = process.env.REACT_APP_CSP;
 const cspReportUrl = '/csp-report';
 const cspEnabled = CSP === 'block' || CSP === 'report';
 
+// Stripe posts its events here (apiRouter.js). The requests are verified by their signature, which
+// is checked against the raw body, so they skip the JSON parser and basic authentication below.
+const STRIPE_WEBHOOK_PATH = '/api/stripe/webhooks';
+
 // Without these, something will break for sure
 const MANDATORY_ENV_VARIABLES = [
   'REACT_APP_SHARETRIBE_SDK_CLIENT_ID',
@@ -112,10 +116,11 @@ if (cspEnabled) {
 
   // When a CSP directive is violated, the browser posts a JSON body
   // to the defined report URL and we need to parse this body.
-  app.use(
-    bodyParser.json({
-      type: ['json', 'application/csp-report'],
-    })
+  const jsonParser = bodyParser.json({
+    type: ['json', 'application/csp-report'],
+  });
+  app.use((req, res, next) =>
+    req.path === STRIPE_WEBHOOK_PATH ? next() : jsonParser(req, res, next)
   );
 
   // CSP can be turned on in report or block mode. In report mode, the
@@ -214,7 +219,10 @@ if (!dev) {
 
   // If BASIC_AUTH_USERNAME and BASIC_AUTH_PASSWORD have been set - let's use them
   if (hasUsername && hasPassword) {
-    app.use(auth.basicAuth(USERNAME, PASSWORD));
+    const basicAuth = auth.basicAuth(USERNAME, PASSWORD);
+    app.use((req, res, next) =>
+      req.path === STRIPE_WEBHOOK_PATH ? next() : basicAuth(req, res, next)
+    );
   }
 }
 

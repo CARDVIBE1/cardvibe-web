@@ -9,6 +9,7 @@
 const express = require('express');
 const bodyParser = require('body-parser');
 const { deserialize } = require('./api-util/sdk');
+const middleware = require('./middleware');
 
 const initiateLoginAs = require('./api/initiate-login-as');
 const loginAs = require('./api/login-as');
@@ -16,6 +17,11 @@ const transactionLineItems = require('./api/transaction-line-items');
 const initiatePrivileged = require('./api/initiate-privileged');
 const transitionPrivileged = require('./api/transition-privileged');
 const deleteAccount = require('./api/delete-account');
+const getMembership = require('./api/membership/get-membership');
+const syncMembership = require('./api/membership/sync-membership');
+const createMembershipCheckout = require('./api/membership/create-checkout-session');
+const createMembershipBillingPortal = require('./api/membership/create-billing-portal-session');
+const stripeWebhooks = require('./api/stripe/webhooks');
 
 const createUserWithIdp = require('./api/auth/createUserWithIdp');
 
@@ -56,6 +62,20 @@ router.post('/transaction-line-items', transactionLineItems);
 router.post('/initiate-privileged', initiatePrivileged);
 router.post('/transition-privileged', transitionPrivileged);
 router.post('/delete-account', deleteAccount);
+
+// Memberships (Stripe Billing)
+router.get('/membership', middleware.auth, getMembership);
+router.post('/membership/sync', middleware.auth, syncMembership);
+router.post('/membership/checkout', middleware.auth, createMembershipCheckout);
+router.post('/membership/billing-portal', middleware.auth, createMembershipBillingPortal);
+
+// Stripe sends its events here. The body stays raw, because the signature is checked against it.
+// server/index.js keeps its JSON parser off this path.
+router.post(
+  '/stripe/webhooks',
+  express.raw({ type: 'application/json', limit: '1mb' }),
+  stripeWebhooks
+);
 
 // Create user with identity provider (e.g. Facebook or Google)
 // This endpoint is called to create a new user after user has confirmed

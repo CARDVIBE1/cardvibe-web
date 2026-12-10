@@ -32,6 +32,9 @@ import IconDoor from './IconDoor';
 
 import css from './NoAccessPage.module.css';
 
+// Console's call to action for a no-access page, when one is set
+const hasCallToAction = ctaData => !!ctaData?.type && ctaData.type !== 'none';
+
 /**
  * CTAButtonMaybe component renders a call-to-action (CTA) button if it is enabled.
  * If the link is internal, a `NamedLink` is rendered, otherwise an `ExternalLink`
@@ -47,7 +50,7 @@ const CTAButtonMaybe = props => {
   const { data, routeConfiguration, userId, userEmail } = props;
 
   // If the call to action button is not enabled, return null and don't render anything
-  if (!data?.type || data.type === 'none') {
+  if (!hasCallToAction(data)) {
     return null;
   }
 
@@ -125,6 +128,8 @@ export const NoAccessPageComponent = props => {
         heading: 'NoAccessPage.postListings.heading',
         content: 'NoAccessPage.postListings.content',
         ctaData: permissionToPostCTA,
+        // A membership gives the rights to post listings (see ManageSubscriptionPage)
+        linksToMembershipPlans: true,
       }
     : isInitiateTransactionsPage
     ? {
@@ -132,6 +137,8 @@ export const NoAccessPageComponent = props => {
         heading: 'NoAccessPage.initiateTransactions.heading',
         content: 'NoAccessPage.initiateTransactions.content',
         ctaData: permissionToInitiateCTA,
+        // A membership gives the rights to start transactions (see ManageSubscriptionPage)
+        linksToMembershipPlans: true,
       }
     : isViewingRightsPage
     ? {
@@ -178,12 +185,18 @@ export const NoAccessPageComponent = props => {
             <p className={css.modalMessage}>
               {intl.formatMessage({ id: pageData.content }, { marketplaceName })}
             </p>
-            <CTAButtonMaybe
-              data={pageData.ctaData}
-              routeConfiguration={routeConfiguration}
-              userId={currentUser?.id?.uuid}
-              userEmail={currentUser?.attributes?.email}
-            />
+            {pageData.linksToMembershipPlans && !hasCallToAction(pageData.ctaData) ? (
+              <NamedLink name="ManageSubscriptionPage" className={css.ctaButton}>
+                {intl.formatMessage({ id: 'NoAccessPage.membershipCta' })}
+              </NamedLink>
+            ) : (
+              <CTAButtonMaybe
+                data={pageData.ctaData}
+                routeConfiguration={routeConfiguration}
+                userId={currentUser?.id?.uuid}
+                userEmail={currentUser?.attributes?.email}
+              />
+            )}
           </div>
         </ResponsiveBackgroundImageContainer>
       </LayoutSingleColumn>

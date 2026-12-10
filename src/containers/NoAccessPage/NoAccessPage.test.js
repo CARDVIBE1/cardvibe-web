@@ -27,6 +27,11 @@ describe('NoAccessPageComponent', () => {
     const postListingsContent = 'NoAccessPage.postListings.content';
     const found2 = screen.getByText(postListingsContent);
     expect(found2).toBeInTheDocument();
+    // Without a call to action from Console, the page links to the membership plans
+    expect(screen.getByRole('link', { name: 'NoAccessPage.membershipCta' })).toHaveAttribute(
+      'href',
+      '/account/manage-subscription'
+    );
   });
 
   it('Check that /no-transaction-rights has heading and content', async () => {
@@ -46,6 +51,10 @@ describe('NoAccessPageComponent', () => {
     const initiateTransactionsContent = 'NoAccessPage.initiateTransactions.content';
     const found2 = screen.getByText(initiateTransactionsContent);
     expect(found2).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'NoAccessPage.membershipCta' })).toHaveAttribute(
+      'href',
+      '/account/manage-subscription'
+    );
   });
 
   it('Check that /no-asdf renders 404', async () => {
