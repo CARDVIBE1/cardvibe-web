@@ -21,6 +21,7 @@ import {
   BOOKING_PROCESS_NAME,
   NEGOTIATION_PROCESS_NAME,
   PURCHASE_PROCESS_NAME,
+  AUCTION_PROCESS_NAME,
 } from '../../transactions/transaction';
 
 // Import shared components
@@ -705,7 +706,8 @@ export const CheckoutPageWithPayment = props => {
     !hasTransactionPassedPendingPayment(existingTransaction, process);
 
   const listingLocation = listing?.attributes?.publicData?.location;
-  const showPickUpLocation = isPurchase && orderData?.deliveryMethod === 'pickup';
+  const isAuction = processName === AUCTION_PROCESS_NAME;
+  const showPickUpLocation = (isPurchase || isAuction) && orderData?.deliveryMethod === 'pickup';
   const showLocation = (isBooking || isNegotiation) && listingLocation?.address;
 
   const providerDisplayName = isNegotiation

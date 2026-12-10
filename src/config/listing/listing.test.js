@@ -317,6 +317,37 @@ describe('listing config', () => {
       ]);
     });
 
+    it('adds the listing types defined in code (auction) after the hosted ones', () => {
+      const purchaseTx = {
+        process: 'default-purchase',
+        alias: 'default-purchase/release-1',
+        unitType: 'item',
+      };
+      const resolved = listingConfig.resolve(
+        {
+          listingTypes: [{ listingType: 'sell', label: 'Sell', transactionType: purchaseTx }],
+          listingFields: [],
+        },
+        { listing: {} }
+      );
+      expect(resolved.listingTypes.map(lt => lt.listingType)).toEqual(['sell', 'auction']);
+      expect(resolved.listingTypes[1].transactionType).toEqual({
+        process: 'cardvibe-auction',
+        alias: 'cardvibe-auction/release-1',
+        unitType: 'item',
+      });
+
+      // A hosted listing type with the same id wins
+      const withHostedAuction = listingConfig.resolve(
+        {
+          listingTypes: [{ listingType: 'auction', label: 'Hosted', transactionType: purchaseTx }],
+          listingFields: [],
+        },
+        { listing: {} }
+      );
+      expect(withHostedAuction.listingTypes.map(lt => lt.label)).toEqual(['Hosted']);
+    });
+
     it('warns and drops listing types with invalid ids or empty labels', () => {
       const purchaseTx = {
         process: 'default-purchase',

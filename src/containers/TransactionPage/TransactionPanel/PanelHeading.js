@@ -32,6 +32,7 @@ const PanelHeading = props => {
     processName,
     processState,
     showExtraInfo,
+    extraInfoValues,
     showPriceOnMobile,
     price,
     intl,
@@ -84,7 +85,14 @@ const PanelHeading = props => {
         <p className={css.transactionInfoMessage}>
           <FormattedMessage
             id={`TransactionPage.${processName}.${transactionRole}.${processState}.extraInfo`}
-            values={{ customerName, providerName, marketplaceName, deliveryMethod, breakline }}
+            values={{
+              customerName,
+              providerName,
+              marketplaceName,
+              deliveryMethod,
+              breakline,
+              ...extraInfoValues,
+            }}
           />
         </p>
       ) : null}

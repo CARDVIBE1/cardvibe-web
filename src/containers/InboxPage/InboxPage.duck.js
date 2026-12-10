@@ -1,7 +1,11 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { storableError } from '../../util/errors';
 import { parse, getValidInboxSort } from '../../util/urlHelpers';
-import { getSupportedProcessesInfo } from '../../transactions/transaction';
+import {
+  getAllTransitionsForEveryProcess,
+  getSupportedProcessesInfo,
+} from '../../transactions/transaction';
+import { bidOnlyTransitions as auctionBidOnlyTransitions } from '../../transactions/transactionProcessAuction';
 import { addMarketplaceEntities } from '../../ducks/marketplaceData.duck';
 
 const INBOX_PAGE_SIZE = 10;
@@ -65,9 +69,21 @@ const loadDataPayloadCreator = ({ params, search }, { dispatch, rejectWithValue,
   const { page = 1, sort } = parse(search);
   const processNames = getSupportedProcessesInfo().map(p => p.name);
 
+  // Auction bids that are open or didn't win are only in the bidders' orders
+  const bidOnlyTransitions = new Set(auctionBidOnlyTransitions);
+  const lastTransitionsMaybe =
+    onlyFilter === 'sale'
+      ? {
+          lastTransitions: getAllTransitionsForEveryProcess().filter(
+            transition => !bidOnlyTransitions.has(transition)
+          ),
+        }
+      : {};
+
   const apiQueryParams = {
     only: onlyFilter,
     processNames,
+    ...lastTransitionsMaybe,
     include: [
       'listing',
       'provider',

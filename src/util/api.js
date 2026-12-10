@@ -174,3 +174,10 @@ export const createMembershipCheckout = body => {
 export const createMembershipBillingPortal = body => {
   return post('/api/membership/billing-portal', body);
 };
+
+// Place a bid on an auction listing: { listingId, amount } with the amount in subunits.
+// Answers { transactionId, auction, bidderKey }. When the bid can't be placed, the error has a
+// `code` (see server/api/auctions/place-bid.js) and, for some codes, the auction's current state.
+export const placeAuctionBid = body => {
+  return post('/api/auctions/bid', body);
+};

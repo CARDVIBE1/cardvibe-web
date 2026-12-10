@@ -35,6 +35,7 @@ import {
   setInitialValues,
   fetchTimeSlots,
   fetchTransactionLineItems,
+  placeAuctionBid,
 } from './ListingPage.duck';
 
 import {
@@ -333,6 +334,7 @@ export const ListingPageComponent = props => {
               author={ensuredAuthor}
               onManageDisableScrolling={onManageDisableScrolling}
               onContactUser={onContactUser}
+              currentUser={currentUser}
               {...restOfProps}
               validListingTypes={config.listing.listingTypes}
               marketplaceCurrency={config.currency}
@@ -397,6 +399,8 @@ const ListingPage = props => {
     fetchLineItemsInProgress,
     fetchLineItemsError,
     inquiryModalOpenForListingId,
+    placeAuctionBidInProgress,
+    auctionBidderKeys,
   } = useSelector(state => state.ListingPage);
   const currentUser = useSelector(state => state.user?.currentUser);
   const scrollingDisabled = useSelector(state => isScrollingDisabled(state));
@@ -437,6 +441,10 @@ const ListingPage = props => {
   const onSendInquiry = useCallback((listing, message) => dispatch(sendInquiry(listing, message)), [
     dispatch,
   ]);
+  const onPlaceAuctionBid = useCallback(
+    (listingId, amount) => dispatch(placeAuctionBid(listingId, amount)),
+    [dispatch]
+  );
   const onInitializeCardPaymentData = useCallback(() => dispatch(initializeCardPaymentData()), [
     dispatch,
   ]);
@@ -472,6 +480,9 @@ const ListingPage = props => {
       onSendInquiry={onSendInquiry}
       onInitializeCardPaymentData={onInitializeCardPaymentData}
       onFetchTimeSlots={onFetchTimeSlots}
+      onPlaceAuctionBid={onPlaceAuctionBid}
+      placeAuctionBidInProgress={placeAuctionBidInProgress}
+      auctionBidderKeys={auctionBidderKeys}
     />
   );
 };

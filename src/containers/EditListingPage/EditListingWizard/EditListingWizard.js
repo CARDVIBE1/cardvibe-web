@@ -60,6 +60,7 @@ import EditListingWizardTab, {
   AVAILABILITY,
   PHOTOS,
   STYLE,
+  AUCTION,
 } from './EditListingWizardTab';
 import css from './EditListingWizard.module.css';
 
@@ -107,6 +108,7 @@ const tabsForListingType = (processName, listingTypeConfig) => {
     ['default-negotiation']: [DETAILS, ...locationMaybe, ...pricingMaybe, ...styleOrPhotosTab],
     ['default-inquiry']: [DETAILS, ...locationMaybe, ...pricingMaybe, ...styleOrPhotosTab],
     ['default-download']: [DETAILS, ...locationMaybe, FILES, ...pricingMaybe, ...styleOrPhotosTab],
+    ['cardvibe-auction']: [DETAILS, AUCTION, ...deliveryMaybe, ...styleOrPhotosTab],
   };
 
   return tabs[processName] || tabs['default-inquiry'];
@@ -156,6 +158,9 @@ const tabLabelAndSubmit = (intl, tab, isNewListingFlow, isPriceDisabled, process
   } else if (tab === STYLE) {
     labelKey = 'EditListingWizard.tabLabelStyle';
     submitButtonKey = `EditListingWizard.${processNameString}${newOrEdit}.saveStyle`;
+  } else if (tab === AUCTION) {
+    labelKey = 'EditListingWizard.tabLabelAuction';
+    submitButtonKey = `EditListingWizard.${processNameString}${newOrEdit}.saveAuction`;
   }
 
   return {
@@ -273,6 +278,12 @@ const tabCompleted = (tab, listing, config, options = {}) => {
       return !!price;
     case PRICING_AND_STOCK:
       return !!price;
+    case AUCTION:
+      return !!(
+        price &&
+        Number.isInteger(publicData?.auctionStartsAt) &&
+        Number.isInteger(publicData?.auctionEndsAt)
+      );
     case DELIVERY:
       return !!deliveryOptionPicked;
     case FILES:

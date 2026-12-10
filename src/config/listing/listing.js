@@ -22,6 +22,7 @@ import {
   NEGOTIATION_PROCESS_NAME,
 } from '../../transactions/transaction';
 import { EXTENDED_DATA_SCHEMA_TYPES } from '../../util/types';
+import { codeListingTypes } from './codeListingTypes';
 
 // Letters, numbers, dashes, underscores — no spaces
 // (listing type ids, transaction field keys — same URL-safe slug style).
@@ -992,9 +993,17 @@ const resolve = (validated, defaults) => {
     : [];
 
   const shouldMerge = mergeDefaultTypesAndFieldsForDebugging(false);
-  const listingTypes = shouldMerge
+  const configuredListingTypes = shouldMerge
     ? union(hostedListingTypes, defaultListingTypes, 'listingType')
     : hostedListingTypes;
+  // Listing types on custom processes are defined in code (Console can't select those processes).
+  // They come after the hosted ones, so a hosted type with the same id wins.
+  const listingTypes = [
+    ...configuredListingTypes,
+    ...codeListingTypes.filter(
+      codeType => !configuredListingTypes.some(lt => lt?.listingType === codeType.listingType)
+    ),
+  ];
   const listingFields = shouldMerge
     ? union(hostedListingFields, defaultListingFields, 'key')
     : hostedListingFields;

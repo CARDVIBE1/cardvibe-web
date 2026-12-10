@@ -1,6 +1,6 @@
 // ⚠️ If you modify the styling of this component and you're using the SectionListings component in your marketplace (featured listings)
 // please reflect those changes in the calculateCarouselHeight function in SectionListing.js to avoid layout issues
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import classNames from 'classnames';
 
 import { useConfiguration } from '../../context/configurationContext';
@@ -9,6 +9,13 @@ import { useIntl } from '../../util/reactIntl';
 import { requireListingImage } from '../../util/configHelpers';
 import { lazyLoadWithDimensions } from '../../util/uiHelpers';
 import { createSlug } from '../../util/urlHelpers';
+import {
+  AUCTION_PHASE_ENDED,
+  AUCTION_PHASE_LIVE,
+  AUCTION_PHASE_UPCOMING,
+  formatAuctionDuration,
+  getAuction,
+} from '../../util/auction';
 
 import {
   AspectRatioWrapper,
@@ -22,6 +29,40 @@ import { getListingCardTranslations } from './ListingCard.helpers';
 import css from './ListingCard.module.css';
 
 const LazyImage = lazyLoadWithDimensions(ResponsiveImage, { nearViewportMargin: 600 });
+
+// "2d 3h left", "Starts in 5h 10m" or "Ended". Rendered only in the browser, since it depends on
+// the visitor's clock (the server's render would not match).
+// Cards show whole minutes, so a refresh every 30 seconds keeps them current
+const CARD_CLOCK_MS = 30 * 1000;
+
+const AuctionTimeMaybe = props => {
+  const { listing, intl } = props;
+  const [now, setNow] = useState(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const interval = setInterval(() => setNow(Date.now()), CARD_CLOCK_MS);
+    return () => clearInterval(interval);
+  }, []);
+  if (!now) {
+    return null;
+  }
+  const { phase, startsAt, endsAt } = getAuction(listing, now);
+  const text =
+    phase === AUCTION_PHASE_LIVE
+      ? intl.formatMessage(
+          { id: 'ListingCard.auctionTimeLeft' },
+          { duration: formatAuctionDuration(intl, endsAt * 1000 - now, { showSeconds: false }) }
+        )
+      : phase === AUCTION_PHASE_UPCOMING
+      ? intl.formatMessage(
+          { id: 'ListingCard.auctionStartsIn' },
+          { duration: formatAuctionDuration(intl, startsAt * 1000 - now, { showSeconds: false }) }
+        )
+      : phase === AUCTION_PHASE_ENDED
+      ? intl.formatMessage({ id: 'ListingCard.auctionEnded' })
+      : null;
+  return text ? <span className={css.auctionTime}>{text}</span> : null;
+};
 
 /**
  * ListingCardImage
@@ -120,6 +161,7 @@ export const ListingCard = props => {
     priceTooltip,
     priceMessage,
     authorName,
+    isAuction,
   } = translations;
 
   const classes = classNames(rootClassName || css.root, className);
@@ -179,8 +221,12 @@ export const ListingCard = props => {
       )}
       <div className={css.info}>
         {showPrice ? (
-          <div className={css.price} title={priceTooltip}>
+          <div
+            className={classNames(css.price, { [css.auctionPrice]: isAuction })}
+            title={priceTooltip}
+          >
             {priceMessage}
+            {isAuction ? <AuctionTimeMaybe listing={listing} intl={intl} /> : null}
           </div>
         ) : null}
         <div className={css.mainInfo}>

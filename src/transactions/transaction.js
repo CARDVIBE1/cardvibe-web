@@ -4,6 +4,7 @@ import * as bookingProcess from './transactionProcessBooking';
 import * as inquiryProcess from './transactionProcessInquiry';
 import * as negotiationProcess from './transactionProcessNegotiation';
 import * as downloadProcess from './transactionProcessDownload';
+import * as auctionProcess from './transactionProcessAuction';
 
 // Supported unit types
 // Note: These are passed to translations/microcopy in certain cases.
@@ -26,6 +27,7 @@ export const BOOKING_PROCESS_NAME = 'default-booking';
 export const INQUIRY_PROCESS_NAME = 'default-inquiry';
 export const NEGOTIATION_PROCESS_NAME = 'default-negotiation';
 export const DOWNLOAD_PROCESS_NAME = 'default-download';
+export const AUCTION_PROCESS_NAME = 'cardvibe-auction';
 
 /**
  * A process should export:
@@ -73,6 +75,12 @@ const PROCESSES = [
     alias: `${DOWNLOAD_PROCESS_NAME}/release-1`,
     process: downloadProcess,
     unitTypes: [FILE],
+  },
+  {
+    name: AUCTION_PROCESS_NAME,
+    alias: `${AUCTION_PROCESS_NAME}/release-1`,
+    process: auctionProcess,
+    unitTypes: [ITEM],
   },
 ];
 
@@ -279,6 +287,8 @@ export const resolveLatestProcessName = processName => {
       return NEGOTIATION_PROCESS_NAME;
     case DOWNLOAD_PROCESS_NAME:
       return DOWNLOAD_PROCESS_NAME;
+    case AUCTION_PROCESS_NAME:
+      return AUCTION_PROCESS_NAME;
     default:
       return processName;
   }
@@ -427,6 +437,26 @@ export const isDownloadProcess = processName => {
 export const isDownloadProcessAlias = processAlias => {
   const processName = processAlias ? processAlias.split('/')[0] : null;
   return processAlias ? isDownloadProcess(processName) : false;
+};
+
+/**
+ * Check if the process is the auction process
+ *
+ * @param {String} processName
+ */
+export const isAuctionProcess = processName => {
+  const latestProcessName = resolveLatestProcessName(processName);
+  return latestProcessName === AUCTION_PROCESS_NAME;
+};
+
+/**
+ * Check if the process/alias points to the auction process
+ *
+ * @param {String} processAlias e.g. 'cardvibe-auction/release-1'
+ */
+export const isAuctionProcessAlias = processAlias => {
+  const processName = processAlias ? processAlias.split('/')[0] : null;
+  return processAlias ? isAuctionProcess(processName) : false;
 };
 
 /**

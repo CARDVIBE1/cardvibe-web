@@ -56,6 +56,19 @@
   color: var(--colorGrey700);
 }
 
+/* One line, so cards keep the height the listing carousels expect */
+.auctionPrice {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.auctionTime {
+  &::before {
+    content: ' · ';
+  }
+}
+
 .priceValue {
   /* Font */
   font-weight: var(--fontWeightSemiBold);

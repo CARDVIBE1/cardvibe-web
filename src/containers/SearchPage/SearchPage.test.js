@@ -302,6 +302,12 @@ const getSearchParams = config => {
       'publicData.shippingEnabled',
       'publicData.priceVariationsEnabled',
       'publicData.priceVariants',
+      // Auctions: the time left, the current bid and the bid count on listing cards
+      'publicData.auctionStartsAt',
+      'publicData.auctionEndsAt',
+      'metadata.auctionHighestBid',
+      'metadata.auctionBidCount',
+      'metadata.auctionEndsAt',
     ],
     'fields.user': ['profile.displayName', 'profile.abbreviatedName'],
     'fields.image': [

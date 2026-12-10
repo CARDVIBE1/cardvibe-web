@@ -368,6 +368,8 @@ describe('Duck', () => {
         sendInquiryInProgress: false,
         sendInquiryError: null,
         inquiryModalOpenForListingId: null,
+        placeAuctionBidInProgress: false,
+        auctionBidderKeys: {},
       });
     });
 

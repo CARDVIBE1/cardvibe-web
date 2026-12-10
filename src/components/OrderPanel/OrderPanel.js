@@ -23,6 +23,8 @@ import {
   LISTING_STATE_PUBLISHED,
 } from '../../util/types';
 import { formatMoney } from '../../util/currency';
+import { types as sdkTypes } from '../../util/sdkLoader';
+import { getAuction, AUCTION_PHASE_LIVE } from '../../util/auction';
 import { createSlug, parse, stringify } from '../../util/urlHelpers';
 import { userDisplayNameAsString } from '../../util/data';
 import {
@@ -35,6 +37,7 @@ import {
   isPurchaseProcess,
   isDownloadProcess,
   resolveLatestProcessName,
+  isAuctionProcess,
 } from '../../transactions/transaction';
 
 import { ModalInMobile, PrimaryButton, AvatarSmall, H1, H2 } from '../../components';
@@ -43,6 +46,9 @@ import SubmitFinePrint from './SubmitFinePrint/SubmitFinePrint';
 
 import css from './OrderPanel.module.css';
 
+const AuctionPanel = loadable(() =>
+  import(/* webpackChunkName: "AuctionPanel" */ './AuctionPanel/AuctionPanel')
+);
 const BookingTimeForm = loadable(() =>
   import(/* webpackChunkName: "BookingTimeForm" */ './BookingTimeForm/BookingTimeForm')
 );
@@ -76,6 +82,8 @@ const NegotiationRequestQuoteForm = loadable(() =>
     /* webpackChunkName: "NegotiationRequestQuoteForm" */ './NegotiationRequestQuoteForm/NegotiationRequestQuoteForm'
   )
 );
+
+const { Money } = sdkTypes;
 
 // This defines when ModalInMobile shows content as Modal
 const MODAL_BREAKPOINT = 1023;
@@ -194,6 +202,28 @@ const PriceMaybe = props => {
   );
 };
 
+// The mobile call-to-action bar of an auction: the current bid, or the starting price
+const AuctionPriceInCTA = props => {
+  const { listing, intl } = props;
+  const { bidCount, highestBid, minimumBid, currency } = getAuction(listing);
+  const amount = bidCount > 0 ? highestBid : minimumBid;
+  if (amount == null) {
+    return null;
+  }
+  return (
+    <div className={css.priceContainerInCTA}>
+      <div className={css.priceValueInCTA}>
+        {formatMoneyIfSupportedCurrency(new Money(amount, currency), intl)}
+      </div>
+      <div className={css.perUnitInCTA}>
+        <FormattedMessage
+          id={bidCount > 0 ? 'OrderPanel.auctionCurrentBid' : 'OrderPanel.auctionStartingBid'}
+        />
+      </div>
+    </div>
+  );
+};
+
 const PriceMissing = () => {
   return (
     <p className={css.error}>
@@ -272,6 +302,10 @@ const hasValidPriceVariants = priceVariants => {
  * @param {number} props.dayCountAvailableForBooking - Number of days available for booking
  * @param {string} props.marketplaceName - Name of the marketplace
  * @param {'h2'|'h3'} [props.sectionHeadingAs='h3'] - Semantic heading level for form section titles (under the panel title)
+ * @param {Object} [props.currentUser] - The current user (auctions)
+ * @param {Function} [props.onPlaceAuctionBid] - (listingId, amount) => Promise (auctions)
+ * @param {boolean} [props.placeAuctionBidInProgress] - Whether a bid is being placed (auctions)
+ * @param {Object} [props.auctionBidderKeys] - The current user's bid list key per listing id, for bids placed during this visit (auctions)
  *
  * @returns {JSX.Element} Component that displays the order panel with appropriate form
  */
@@ -314,6 +348,10 @@ const OrderPanel = props => {
     hideAuthorInfo,
     hidePrice,
     sectionHeadingAs = 'h3',
+    currentUser,
+    onPlaceAuctionBid,
+    placeAuctionBidInProgress,
+    auctionBidderKeys,
   } = props;
 
   const publicData = listing?.attributes?.publicData || {};
@@ -329,7 +367,8 @@ const OrderPanel = props => {
   const isPurchase = isPurchaseProcess(processName);
   const isNegotiation = isNegotiationProcess(processName);
   const isDownload = isDownloadProcess(processName);
-  const isPaymentProcess = isBooking || isPurchase || isNegotiation || isDownload;
+  const isAuction = isAuctionProcess(processName);
+  const isPaymentProcess = isBooking || isPurchase || isNegotiation || isDownload || isAuction;
 
   const showPriceMissing = isPaymentProcess && !isNegotiation && !price;
   const showInvalidCurrency =
@@ -361,6 +400,9 @@ const OrderPanel = props => {
     mounted && shouldHavePurchase && !isClosed && typeof currentStock === 'number';
 
   const showDownloadForm = mounted && !isClosed && isDownload;
+  // Auctions show their bids even after they have ended and the listing is closed
+  const showAuctionPanel = mounted && isAuction;
+  const isAuctionLive = showAuctionPanel && getAuction(listing).phase === AUCTION_PHASE_LIVE;
   const showInquiryForm = mounted && !isClosed && isInquiry;
   // if listing is a request, we show the negotiation form (reverse negotiation). User (provider) needs to make an offer first.
   const showNegotiationForm = mounted && !isClosed && isNegotiation && unitType === REQUEST;
@@ -462,7 +504,7 @@ const OrderPanel = props => {
             {subTitleText ? <div className={css.orderHelp}>{subTitleText}</div> : null}
           </div>
         )}
-        {!hidePrice && (
+        {!hidePrice && !isAuction && (
           <PriceMaybe
             price={price}
             publicData={publicData}
@@ -490,6 +532,18 @@ const OrderPanel = props => {
           <InvalidCurrency />
         ) : showInvalidPriceVariantsMessage ? (
           <InvalidPriceVariants />
+        ) : showAuctionPanel ? (
+          <AuctionPanel
+            listing={listing}
+            currentUser={currentUser}
+            isOwnListing={isOwnListing}
+            isClosed={isClosed}
+            onPlaceBid={onPlaceAuctionBid}
+            placeBidInProgress={placeAuctionBidInProgress}
+            ownBidderKey={auctionBidderKeys?.[listing.id?.uuid]}
+            payoutDetailsWarning={payoutDetailsWarning}
+            sectionHeadingAs={sectionHeadingAs}
+          />
         ) : showBookingFixedDurationForm ? (
           <BookingFixedDurationForm
             seatsEnabled={seatsEnabled}
@@ -583,16 +637,20 @@ const OrderPanel = props => {
         ) : null}
       </ModalInMobile>
       <div className={css.openOrderForm}>
-        <PriceMaybe
-          price={price}
-          publicData={publicData}
-          validListingTypes={validListingTypes}
-          intl={intl}
-          marketplaceCurrency={marketplaceCurrency}
-          showCurrencyMismatch
-        />
+        {isAuction ? (
+          <AuctionPriceInCTA listing={listing} intl={intl} />
+        ) : (
+          <PriceMaybe
+            price={price}
+            publicData={publicData}
+            validListingTypes={validListingTypes}
+            intl={intl}
+            marketplaceCurrency={marketplaceCurrency}
+            showCurrencyMismatch
+          />
+        )}
 
-        {isClosed ? (
+        {isClosed && !isAuction ? (
           <div className={css.closedListingButton}>
             <FormattedMessage id="OrderPanel.closedListingButtonText" />
           </div>
@@ -600,8 +658,9 @@ const OrderPanel = props => {
           <PrimaryButton
             id={ORDER_PANEL_SUBMIT_BUTTON_ID}
             onClick={handleSubmit(
-              isOwnListing,
-              isClosed,
+              // The auction panel (with the bid list) opens for the seller and after the end too
+              isOwnListing && !isAuction,
+              isClosed && !isAuction,
               showInquiryForm || showNegotiationForm,
               onSubmit,
               history,
@@ -609,7 +668,15 @@ const OrderPanel = props => {
             )}
             disabled={isOutOfStock}
           >
-            {isBooking ? (
+            {isAuction ? (
+              <FormattedMessage
+                id={
+                  isAuctionLive && !isOwnListing && !isClosed
+                    ? 'OrderPanel.ctaButtonMessageBid'
+                    : 'OrderPanel.ctaButtonMessageViewAuction'
+                }
+              />
+            ) : isBooking ? (
               <FormattedMessage id="OrderPanel.ctaButtonMessageBooking" />
             ) : isOutOfStock ? (
               <FormattedMessage id="OrderPanel.ctaButtonMessageNoStock" />

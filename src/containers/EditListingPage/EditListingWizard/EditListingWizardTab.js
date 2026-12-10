@@ -10,6 +10,7 @@ import { ensureListing } from '../../../util/data';
 import { createResourceLocatorString } from '../../../util/routes';
 
 // Import modules from this directory
+import EditListingAuctionPanel from './EditListingAuctionPanel/EditListingAuctionPanel';
 import EditListingAvailabilityPanel from './EditListingAvailabilityPanel/EditListingAvailabilityPanel';
 import EditListingDetailsPanel from './EditListingDetailsPanel/EditListingDetailsPanel';
 import EditListingDeliveryPanel from './EditListingDeliveryPanel/EditListingDeliveryPanel';
@@ -31,6 +32,7 @@ export const LOCATION = 'location';
 export const AVAILABILITY = 'availability';
 export const PHOTOS = 'photos';
 export const STYLE = 'style';
+export const AUCTION = 'auction';
 
 // EditListingWizardTab component supports these tabs
 export const SUPPORTED_TABS = [
@@ -43,6 +45,7 @@ export const SUPPORTED_TABS = [
   AVAILABILITY,
   PHOTOS,
   STYLE,
+  AUCTION,
 ];
 
 const pathParamsToNextTab = (params, tab, marketplaceTabs) => {
@@ -226,6 +229,15 @@ const EditListingWizardTab = props => {
       return (
         <EditListingPricingAndStockPanel
           {...panelProps(PRICING_AND_STOCK)}
+          marketplaceCurrency={config.currency}
+          listingMinimumPriceSubUnits={config.listingMinimumPriceSubUnits}
+        />
+      );
+    }
+    case AUCTION: {
+      return (
+        <EditListingAuctionPanel
+          {...panelProps(AUCTION)}
           marketplaceCurrency={config.currency}
           listingMinimumPriceSubUnits={config.listingMinimumPriceSubUnits}
         />

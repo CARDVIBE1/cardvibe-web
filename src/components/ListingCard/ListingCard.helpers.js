@@ -1,9 +1,13 @@
 import { displayPrice, isPriceVariationsEnabled } from '../../util/configHelpers';
 import { formatMoney } from '../../util/currency';
 import { richText } from '../../util/richText';
-import { isBookingProcessAlias } from '../../transactions/transaction';
+import { types as sdkTypes } from '../../util/sdkLoader';
+import { getAuction } from '../../util/auction';
+import { isAuctionProcessAlias, isBookingProcessAlias } from '../../transactions/transaction';
 
 import css from './ListingCard.module.css';
+
+const { Money } = sdkTypes;
 
 const MIN_LENGTH_FOR_LONG_WORDS = 10;
 
@@ -56,13 +60,22 @@ export const getListingCardTranslations = (listing, config, intl) => {
   const listingTypeConfig = validListingTypes.find(conf => conf.listingType === listingType);
 
   const showPrice = displayPrice(listingTypeConfig);
-  const { formattedPrice, priceTooltip } = priceData(price, config.currency, intl);
+  // Auctions show the current bid, or the starting price before the first bid
+  const isAuction = isAuctionProcessAlias(publicData?.transactionProcessAlias);
+  const { bidCount, highestBid } = isAuction ? getAuction(listing) : {};
+  const shownPrice =
+    isAuction && bidCount > 0 && price ? new Money(highestBid, price.currency) : price;
+  const { formattedPrice, priceTooltip } = priceData(shownPrice, config.currency, intl);
 
   const isPriceVariationsInUse = isPriceVariationsEnabled(publicData, listingTypeConfig);
   const hasMultiplePriceVariants = isPriceVariationsInUse && publicData?.priceVariants?.length > 1;
   const isBookable = isBookingProcessAlias(publicData?.transactionProcessAlias);
 
-  const priceMessageId = hasMultiplePriceVariants
+  const priceMessageId = isAuction
+    ? bidCount > 0
+      ? 'ListingCard.auctionCurrentBid'
+      : 'ListingCard.auctionStartingBid'
+    : hasMultiplePriceVariants
     ? 'ListingCard.priceStartingFrom'
     : 'ListingCard.price';
 
@@ -75,14 +88,14 @@ export const getListingCardTranslations = (listing, config, intl) => {
   const pricePerUnit = isBookable ? <span className={css.perUnit}>{perUnitString}</span> : '';
   const priceMessage =
     showPrice && formattedPrice != null
-      ? intl.formatMessage({ id: priceMessageId }, { priceValue, pricePerUnit })
+      ? intl.formatMessage({ id: priceMessageId }, { priceValue, pricePerUnit, bidCount })
       : '';
 
   const priceMessagePlain =
     showPrice && formattedPrice != null
       ? intl.formatMessage(
           { id: priceMessageId },
-          { priceValue: formattedPrice, pricePerUnit: perUnitString }
+          { priceValue: formattedPrice, pricePerUnit: perUnitString, bidCount }
         )
       : '';
 
@@ -105,5 +118,6 @@ export const getListingCardTranslations = (listing, config, intl) => {
     priceTooltip,
     priceMessage,
     cardAriaLabel,
+    isAuction,
   };
 };

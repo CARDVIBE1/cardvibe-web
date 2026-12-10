@@ -2,8 +2,8 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 
 import { types as sdkTypes, createImageVariantConfig } from '../../util/sdkLoader';
 import { storableError } from '../../util/errors';
-import { addMarketplaceEntities } from '../../ducks/marketplaceData.duck';
-import { transactionLineItems } from '../../util/api';
+import { addMarketplaceEntities, getMarketplaceEntities } from '../../ducks/marketplaceData.duck';
+import { placeAuctionBid as placeAuctionBidApi, transactionLineItems } from '../../util/api';
 import * as log from '../../util/log';
 import { denormalisedResponseEntities } from '../../util/data';
 import {
@@ -407,6 +407,61 @@ export const fetchTransactionLineItems = ({ orderData, listingId, isOwnListing }
   return dispatch(fetchTransactionLineItemsThunk({ orderData, listingId, isOwnListing }));
 };
 
+/////////////////////////
+// Place an auction bid //
+/////////////////////////
+
+// Puts the auction state the server answered with (the listing's auction metadata) on the listing
+// in the store, so the page shows the new bid list without loading the listing again.
+const updateListingAuction = (dispatch, getState, listingId, auction) => {
+  const [listing] = getMarketplaceEntities(getState(), [{ id: listingId, type: 'listing' }]);
+  if (!listing) {
+    return;
+  }
+  // The store's listing sanitizer sets title and description from every update, so this
+  // partial update carries them along (sanitizing them again changes nothing).
+  const { title, description, metadata } = listing.attributes || {};
+  const resource = {
+    id: listingId,
+    type: 'listing',
+    attributes: { title, description, metadata: { ...metadata, ...auction } },
+  };
+  dispatch(addMarketplaceEntities({ data: { data: resource } }));
+};
+
+const placeAuctionBidPayloadCreator = ({ listingId, amount }, thunkAPI) => {
+  const { dispatch, getState, rejectWithValue } = thunkAPI;
+  return placeAuctionBidApi({ listingId: listingId.uuid, amount }).then(
+    response => {
+      const { auction, bidderKey, transactionId } = response;
+      updateListingAuction(dispatch, getState, listingId, auction);
+      return { listingId: listingId.uuid, bidderKey, transactionId };
+    },
+    e => {
+      // A refused bid comes with the auction as it is now (e.g. someone bid first)
+      if (e?.auction) {
+        updateListingAuction(dispatch, getState, listingId, e.auction);
+      }
+      // Without a code, 401 and 403 come from the login check (the session has ended)
+      const code =
+        e?.code || ([401, 403].includes(e?.status) ? 'auction-unauthorized' : 'auction-failed');
+      if (code === 'auction-failed') {
+        log.error(e, 'auction-bid-failed', { listingId: listingId.uuid });
+      }
+      return rejectWithValue({ code, minimumBid: e?.minimumBid ?? null });
+    }
+  );
+};
+
+export const placeAuctionBidThunk = createAsyncThunk(
+  'ListingPage/placeAuctionBid',
+  placeAuctionBidPayloadCreator
+);
+// Answers { listingId, bidderKey, transactionId }. A refused bid rejects with { code, minimumBid }.
+export const placeAuctionBid = (listingId, amount) => dispatch => {
+  return dispatch(placeAuctionBidThunk({ listingId, amount })).unwrap();
+};
+
 // ================ Slice ================ //
 
 const initialState = {
@@ -437,6 +492,10 @@ const initialState = {
   sendInquiryInProgress: false,
   sendInquiryError: null,
   inquiryModalOpenForListingId: null,
+  placeAuctionBidInProgress: false,
+  // The current user's key in the bid list of each listing they bid on in this visit:
+  // { [listingId]: bidderKey }. On later visits the key comes from their private data.
+  auctionBidderKeys: {},
 };
 
 const listingPageSlice = createSlice({
@@ -556,6 +615,17 @@ const listingPageSlice = createSlice({
       .addCase(fetchTransactionLineItemsThunk.rejected, (state, action) => {
         state.fetchLineItemsInProgress = false;
         state.fetchLineItemsError = action.payload;
+      })
+      .addCase(placeAuctionBidThunk.pending, state => {
+        state.placeAuctionBidInProgress = true;
+      })
+      .addCase(placeAuctionBidThunk.fulfilled, (state, action) => {
+        const { listingId, bidderKey } = action.payload;
+        state.placeAuctionBidInProgress = false;
+        state.auctionBidderKeys = { ...state.auctionBidderKeys, [listingId]: bidderKey };
+      })
+      .addCase(placeAuctionBidThunk.rejected, state => {
+        state.placeAuctionBidInProgress = false;
       });
   },
 });

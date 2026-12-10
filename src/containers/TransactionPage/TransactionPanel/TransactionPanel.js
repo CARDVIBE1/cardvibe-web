@@ -213,6 +213,7 @@ export class TransactionPanelComponent extends Component {
               processName={stateData.processName}
               processState={stateData.processState}
               showExtraInfo={allowShowingExtraInfo(stateData.showExtraInfo, transactionPartyInfo)}
+              extraInfoValues={stateData.extraInfoValues}
               showPriceOnMobile={showPrice}
               price={listing?.attributes?.price}
               intl={intl}

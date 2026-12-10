@@ -299,6 +299,13 @@ const categoryConfigWithoutSubcategories = {
   ],
 };
 
+// These tests use their own listing types. Leave out the ones CardVibe defines in code (auction),
+// which would add a listing type choice to every new listing flow.
+jest.mock('../../config/listing/codeListingTypes', () => ({
+  ...jest.requireActual('../../config/listing/codeListingTypes'),
+  codeListingTypes: [],
+}));
+
 const getConfig = (listingTypes, listingFields, categoryConfig) => {
   const hostedConfig = getHostedConfiguration();
   return {
