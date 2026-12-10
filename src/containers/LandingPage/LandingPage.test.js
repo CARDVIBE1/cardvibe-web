@@ -3,6 +3,8 @@ import '@testing-library/jest-dom';
 
 import { renderWithProviders as render, testingLibrary } from '../../util/testHelpers';
 
+import { createCurrentUser } from '../../util/testData';
+
 import { LandingPageComponent } from './LandingPage';
 
 const { waitFor } = testingLibrary;
@@ -65,6 +67,60 @@ describe('LandingPage', () => {
       expect(getByText('This is the description of the section')).toBeInTheDocument();
       expect(getByText('Block title here')).toBeInTheDocument();
       expect(getByText('Lorem ipsum')).toBeInTheDocument();
+    });
+  });
+
+  describe('home dashboard', () => {
+    const heroAndColumns = {
+      sections: [
+        {
+          sectionType: 'hero',
+          sectionId: 'console-hero',
+          title: { fieldType: 'heading1', content: 'Console hero title' },
+        },
+        {
+          sectionType: 'columns',
+          sectionId: 'why-cardvibe',
+          numColumns: 1,
+          title: { fieldType: 'heading2', content: 'Why choose CARDVIBE?' },
+        },
+      ],
+    };
+
+    it('replaces the Console hero and keeps the other sections for visitors', async () => {
+      const { getByText, queryByText } = render(
+        <LandingPageComponent
+          pageAssetsData={{ landingPage: { data: heroAndColumns } }}
+          inProgress={false}
+          error={null}
+        />
+      );
+
+      await waitFor(() => {
+        expect(getByText('HomeDashboard.welcome')).toBeInTheDocument();
+        expect(getByText('Why choose CARDVIBE?')).toBeInTheDocument();
+      });
+      expect(queryByText('Console hero title')).not.toBeInTheDocument();
+    });
+
+    it('shows signed-in members only the dashboard', async () => {
+      const currentUser = createCurrentUser('user-1', {
+        profile: { firstName: 'Alex', lastName: 'B', displayName: 'Alex B', abbreviatedName: 'AB' },
+      });
+      const { getByText, queryByText } = render(
+        <LandingPageComponent
+          pageAssetsData={{ landingPage: { data: heroAndColumns } }}
+          inProgress={false}
+          error={null}
+          currentUser={currentUser}
+        />
+      );
+
+      await waitFor(() => {
+        expect(getByText('HomeDashboard.welcomeBack')).toBeInTheDocument();
+      });
+      expect(queryByText('Why choose CARDVIBE?')).not.toBeInTheDocument();
+      expect(queryByText('Console hero title')).not.toBeInTheDocument();
     });
   });
 });
