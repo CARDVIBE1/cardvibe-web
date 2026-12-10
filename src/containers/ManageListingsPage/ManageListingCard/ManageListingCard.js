@@ -161,6 +161,7 @@ const LinkToStockOrAvailabilityTab = props => {
  * @param {boolean} props.hasClosingError - Whether the closing error is present
  * @param {boolean} props.hasDiscardingError - Whether the discarding error is present
  * @param {boolean} props.hasOpeningError - Whether the opening error is present
+ * @param {boolean} [props.hasPayoutDetailsMissing] - Whether opening was stopped for missing payout details
  * @param {boolean} props.isMenuOpen - Whether the menu is open
  * @param {Object} [props.actionsInProgressListingId] - The actions in progress for the specific listing
  * @param {propTypes.uuid} [props.actionsInProgressListingId.uuid] - The uuid of the listing
@@ -181,6 +182,7 @@ export const ManageListingCard = props => {
     hasClosingError,
     hasDiscardingError,
     hasOpeningError,
+    hasPayoutDetailsMissing,
     isMenuOpen,
     actionsInProgressListingId,
     listing,
@@ -234,6 +236,14 @@ export const ManageListingCard = props => {
         {thisListingInProgress ? (
           <Overlay>
             <IconSpinner />
+          </Overlay>
+        ) : hasPayoutDetailsMissing ? (
+          <Overlay
+            errorMessage={intl.formatMessage({ id: 'ManageListingCard.payoutDetailsMissing' })}
+          >
+            <NamedLink name="StripePayoutPage" className={css.payoutDetailsLink}>
+              <FormattedMessage id="ManageListingCard.addPayoutDetails" />
+            </NamedLink>
           </Overlay>
         ) : hasError ? (
           <Overlay errorMessage={intl.formatMessage({ id: 'ManageListingCard.actionFailed' })} />

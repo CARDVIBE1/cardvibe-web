@@ -59,6 +59,7 @@ const ERROR_MESSAGE_IDS = {
   'auction-no-permission': 'AuctionPanel.errorNoPermission',
   'auction-not-found': 'AuctionPanel.errorNotFound',
   'auction-unauthorized': 'AuctionPanel.errorUnauthorized',
+  'auction-seller-payouts-missing': 'AuctionPanel.errorSellerPayoutsMissing',
 };
 
 // The current time, every second until the auction ends

@@ -106,6 +106,8 @@ export const ManageListingsPageComponent = props => {
   const [listingMenuOpen, setListingMenuOpen] = useState(null);
   const [discardDraftModalOpen, setDiscardDraftModalOpen] = useState(null);
   const [discardDraftModalId, setDiscardDraftModalId] = useState(null);
+  // The listing the member tried to open without payout details
+  const [payoutDetailsMissingId, setPayoutDetailsMissingId] = useState(null);
   const history = useHistory();
   const routeConfiguration = useRouteConfiguration();
   const config = useConfiguration();
@@ -152,6 +154,9 @@ export const ManageListingsPageComponent = props => {
         missingAccessRight: NO_ACCESS_PAGE_POST_LISTINGS,
       });
       history.push(noAccessPagePath);
+    } else if (!currentUser?.attributes?.stripeConnected) {
+      // CardVibe: listings go live only once the seller can be paid
+      setPayoutDetailsMissingId(listingId);
     } else {
       onOpenListing(listingId);
     }
@@ -238,6 +243,7 @@ export const ManageListingsPageComponent = props => {
                   hasOpeningError={openingErrorListingId.uuid === l.id.uuid}
                   hasClosingError={closingErrorListingId.uuid === l.id.uuid}
                   hasDiscardingError={discardingErrorListingId.uuid === l.id.uuid}
+                  hasPayoutDetailsMissing={payoutDetailsMissingId?.uuid === l.id.uuid}
                   renderSizes={renderSizes}
                 />
               </li>

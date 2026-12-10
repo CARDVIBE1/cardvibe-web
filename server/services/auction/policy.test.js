@@ -20,6 +20,7 @@ const check = (overrides = {}) =>
     bidderKey: 'key-bidder-1',
     amount: 1000,
     now: DURING,
+    sellerCanBePaid: true,
     ...overrides,
   });
 
@@ -87,6 +88,12 @@ describe('auction policy', () => {
   it('refuses a second bid from the same member', () => {
     const listing = auctionListing({ bids: [bid(1500, 'key-bidder-1')] });
     expect(codeOf(() => check({ listing, amount: 5000 }))).toBe('auction-already-bid');
+  });
+
+  it('refuses bids while the seller has no payout details', () => {
+    expect(codeOf(() => check({ sellerCanBePaid: false }))).toBe('auction-seller-payouts-missing');
+    // An auction that has ended says so first
+    expect(codeOf(() => check({ sellerCanBePaid: false, now: ENDS_AT }))).toBe('auction-ended');
   });
 
   it("refuses the seller's own bid", () => {

@@ -823,4 +823,54 @@ describe('ManageListingCard', () => {
     );
     expect(tree.asFragment().firstChild).toMatchSnapshot();
   });
+  it('Inquiry (inquiry): closed, opening stopped until payout details are added', () => {
+    const listing = createOwnListing('listing-inquiry', {
+      title: 'the listing',
+      description: 'Lorem ipsum',
+      price: new Money(1000, 'USD'),
+      state: 'closed',
+      publicData: {
+        listingType: 'free-inquiry',
+        transactionProcessAlias: 'default-inquiry/release-1',
+        unitType: 'inquiry',
+      },
+    });
+
+    const config = getConfig([
+      {
+        id: 'free-inquiry',
+        label: 'Free inquiry',
+        transactionProcess: {
+          name: 'default-inquiry',
+          alias: 'default-inquiry/release-1',
+        },
+        unitType: 'inquiry',
+        defaultListingFields: {
+          payoutDetails: false,
+        },
+      },
+    ]);
+
+    const tree = render(
+      <ManageListingCard
+        history={{ push: noop }}
+        listing={listing}
+        intl={fakeIntl}
+        isMenuOpen={false}
+        onCloseListing={noop}
+        onOpenListing={noop}
+        onToggleMenu={noop}
+        hasClosingError={false}
+        hasOpeningError={false}
+        hasPayoutDetailsMissing={true}
+      />,
+      { config }
+    );
+
+    expect(tree.getByText('ManageListingCard.payoutDetailsMissing')).toBeInTheDocument();
+    expect(tree.getByRole('link', { name: 'ManageListingCard.addPayoutDetails' })).toHaveAttribute(
+      'href',
+      '/account/payments'
+    );
+  });
 });

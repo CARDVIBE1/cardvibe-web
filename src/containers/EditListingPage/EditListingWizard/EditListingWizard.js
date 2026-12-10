@@ -11,7 +11,6 @@ import {
   displayDeliveryShipping,
   displayLocation,
   displayPrice,
-  requirePayoutDetails,
   requireListingImage,
   requireListingFiles,
 } from '../../../util/configHelpers';
@@ -483,14 +482,7 @@ class EditListingWizard extends Component {
       fileUploadsDisabled,
       allFilesUploadedAndVerified,
     } = this.props;
-    const processName = listing?.attributes?.publicData?.transactionProcessAlias.split('/')[0];
-    const isInquiryProcess = processName === INQUIRY_PROCESS_NAME;
-
     const listingTypeConfig = getListingTypeConfig(listing, this.state.selectedListingType, config);
-    // Through hosted configs (listingTypeConfig.defaultListingFields?.payoutDetails),
-    // it's possible to publish listing without payout details set by provider.
-    // Customers can't purchase these listings - but it gives operator opportunity to discuss with providers who fail to do so.
-    const isPayoutDetailsRequired = requirePayoutDetails(listingTypeConfig);
     const filesRequired = requireListingFiles(listingTypeConfig);
 
     // Listing should not be published if files are required and they are not fully
@@ -507,11 +499,9 @@ class EditListingWizard extends Component {
       (hasRequirements(stripeAccountData, 'past_due') ||
         hasRequirements(stripeAccountData, 'currently_due'));
 
-    if (
-      isInquiryProcess ||
-      !isPayoutDetailsRequired ||
-      (stripeConnected && !stripeRequirementsMissing)
-    ) {
+    // CardVibe: every listing type needs the seller's payout details before it goes live,
+    // inquiry types included, whatever the listing type's payout setting in Console says.
+    if (stripeConnected && !stripeRequirementsMissing) {
       onPublishListingDraft(id);
     } else {
       this.setState({

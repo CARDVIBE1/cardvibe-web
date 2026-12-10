@@ -41,6 +41,16 @@ const auctionListing = ({
 });
 
 /**
+ * The listing's seller as the Integration API includes it with the listing (only the fields
+ * the bid check asks for).
+ */
+const auctionSeller = ({ stripeConnected = true } = {}) => ({
+  id: new UUID(SELLER_ID),
+  type: 'user',
+  attributes: { stripeConnected },
+});
+
+/**
  * A bid's transaction as the Integration API returns it.
  */
 const bidTransaction = (id, amount, createdAt) => ({
@@ -67,5 +77,6 @@ module.exports = {
   STARTS_AT,
   ENDS_AT,
   auctionListing,
+  auctionSeller,
   bidTransaction,
 };

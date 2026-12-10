@@ -184,3 +184,10 @@
 .manageLinksSeparator {
   margin: 0 3px 0 3px;
 }
+
+/* Shown on a closed listing the member tried to open without payout details */
+.payoutDetailsLink {
+  composes: buttonPrimaryInline from global;
+  margin-top: 10px;
+  margin-bottom: 8px;
+}

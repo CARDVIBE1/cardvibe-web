@@ -9,13 +9,20 @@ const { getTrustedSdk } = require('../../api-util/sdk');
 const { scheduleAuctionEnd } = require('./jobs');
 const { memberAuctionKey, listingBidderKey } = require('./bidderKey');
 const { placeBid } = require('./bids');
-const { auctionListing, LISTING_ID } = require('./testFixtures');
+const { auctionListing, auctionSeller, LISTING_ID } = require('./testFixtures');
 
 const { Money } = types;
 
 const NOW = Math.floor(Date.now() / 1000);
 const STARTED = NOW - 3600;
 const ENDS = NOW + 3600;
+
+const openAuction = () =>
+  auctionListing({
+    startsAt: STARTED,
+    endsAt: ENDS,
+    bids: [{ amount: 1500, at: STARTED + 10, bidder: 'someone-else' }],
+  });
 
 const currentUser = (privateData = {}) => ({
   id: { uuid: 'bidder-1' },
@@ -35,13 +42,7 @@ describe('placing a bid', () => {
 
   beforeEach(() => {
     jest.resetAllMocks();
-    sharetribe.showListing.mockResolvedValue({
-      data: auctionListing({
-        startsAt: STARTED,
-        endsAt: ENDS,
-        bids: [{ amount: 1500, at: STARTED + 10, bidder: 'someone-else' }],
-      }),
-    });
+    sharetribe.showListing.mockResolvedValue({ data: openAuction(), included: [auctionSeller()] });
     sharetribe.updateListing.mockResolvedValue({});
     sharetribe.updateUserPrivateData.mockResolvedValue({});
     initiate = jest.fn().mockResolvedValue({ data: { data: { id: { uuid: 'tx-1' } } } });
@@ -100,6 +101,23 @@ describe('placing a bid', () => {
     sharetribe.updateUserPrivateData.mockClear();
     await bid(2500, currentUser({ auctionBidderKey: memberAuctionKey('bidder-1') }));
     expect(sharetribe.updateUserPrivateData).not.toHaveBeenCalled();
+  });
+
+  it('takes no bids while the seller has no payout details', async () => {
+    sharetribe.showListing.mockResolvedValue({
+      data: openAuction(),
+      included: [auctionSeller({ stripeConnected: false })],
+    });
+    await expect(bid(2000)).rejects.toMatchObject({
+      code: 'auction-seller-payouts-missing',
+      status: 409,
+    });
+    expect(sharetribe.showListing).toHaveBeenCalledWith(LISTING_ID, {
+      include: ['author'],
+      'fields.user': ['stripeConnected'],
+    });
+    expect(initiate).not.toHaveBeenCalled();
+    expect(sharetribe.updateListing).not.toHaveBeenCalled();
   });
 
   it('starts no transaction for a bid under the minimum', async () => {

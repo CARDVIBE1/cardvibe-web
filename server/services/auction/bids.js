@@ -12,10 +12,18 @@ const { scheduleAuctionEnd } = require('./jobs');
 
 const { Money, UUID } = types;
 
+// The listing, its seller and whether the seller has payout details, in one request
 const fetchListingWithAuthor = async listingId => {
-  const response = await sharetribe.showListing(listingId, { include: ['author'] });
+  const response = await sharetribe.showListing(listingId, {
+    include: ['author'],
+    'fields.user': ['stripeConnected'],
+  });
   const listing = response?.data || null;
-  return { listing, authorId: listing?.relationships?.author?.data?.id?.uuid };
+  const authorId = listing?.relationships?.author?.data?.id?.uuid;
+  const author = (response?.included || []).find(
+    entity => entity.type === 'user' && entity.id?.uuid === authorId
+  );
+  return { listing, authorId, sellerCanBePaid: author?.attributes?.stripeConnected === true };
 };
 
 // Keeps the member's auction key in their private data, so their browser can find their bids.
@@ -50,12 +58,12 @@ const saveMemberKey = async (currentUser, memberKey) => {
  */
 const placeBid = ({ req, res, currentUser, listingId, amount }) =>
   withListingLock(listingId, async () => {
-    const { listing, authorId } = await fetchListingWithAuthor(listingId);
+    const { listing, authorId, sellerCanBePaid } = await fetchListingWithAuthor(listingId);
     const bidderId = currentUser.id.uuid;
     const memberKey = memberAuctionKey(bidderId);
     const bidderKey = listingBidderKey(memberKey, listingId);
     const now = nowInSeconds();
-    const bids = checkBid({ listing, authorId, bidderId, bidderKey, amount, now });
+    const bids = checkBid({ listing, authorId, bidderId, bidderKey, amount, now, sellerCanBePaid });
 
     let transactionId;
     try {

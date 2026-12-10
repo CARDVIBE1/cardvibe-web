@@ -100,9 +100,10 @@ const auctionMetadata = (listing, bids) => ({
  * @param {string} params.bidderKey the bidder's key on this listing
  * @param {number} params.amount subunits
  * @param {number} params.now unix seconds
+ * @param {boolean} params.sellerCanBePaid whether the seller has payout details (a Stripe account)
  * @returns {Array<Object>} The current bids
  */
-const checkBid = ({ listing, authorId, bidderId, bidderKey, amount, now }) => {
+const checkBid = ({ listing, authorId, bidderId, bidderKey, amount, now, sellerCanBePaid }) => {
   if (!Number.isInteger(amount) || amount <= 0 || amount > MAX_BID_SUBUNITS) {
     throw new AuctionError('auction-bad-request', 400);
   }
@@ -129,6 +130,10 @@ const checkBid = ({ listing, authorId, bidderId, bidderKey, amount, now }) => {
   }
   if (now >= endsAt) {
     throw conflict('auction-ended');
+  }
+  // The winner pays the seller through Stripe, so bids wait for the seller's payout details
+  if (!sellerCanBePaid) {
+    throw conflict('auction-seller-payouts-missing');
   }
   if (bids.some(bid => bid.bidder === bidderKey)) {
     throw conflict('auction-already-bid');

@@ -1727,5 +1727,9 @@
   "CheckoutPage.cardvibe-auction.orderBreakdown": "Order breakdown",
   "TransactionPanel.cardvibe-auction.orderBreakdownTitle": "Order breakdown",
   "Auction.durationMinutesOnly": "{minutes}m",
-  "Auction.durationUnderMinute": "<1m"
+  "Auction.durationUnderMinute": "<1m",
+  "ListingPage.payoutDetailsWarningAuction": "Members can't bid on this auction until your payout details are set up.",
+  "ManageListingCard.payoutDetailsMissing": "Add your payout details before you open this listing.",
+  "ManageListingCard.addPayoutDetails": "Add payout details",
+  "AuctionPanel.errorSellerPayoutsMissing": "This auction can't take bids yet: the seller hasn't set up payouts."
 }

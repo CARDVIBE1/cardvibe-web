@@ -24,6 +24,7 @@ import {
   createSlug,
 } from '../../util/urlHelpers';
 import {
+  AUCTION_PROCESS_NAME,
   OFFER,
   REQUEST,
   isBookingProcess,
@@ -210,14 +211,22 @@ export const getDerivedRenderData = ({
 
   const currentAuthor = authorAvailable ? currentListing.author : null;
   const ensuredAuthor = ensureUser(currentAuthor);
+  // Auctions take no bids until the seller can be paid
+  const isAuction = processName === AUCTION_PROCESS_NAME;
   const authorNeedsPayoutDetails =
-    ['booking', 'purchase'].includes(processType) || (isNegotiation && unitType === OFFER);
+    ['booking', 'purchase'].includes(processType) ||
+    (isNegotiation && unitType === OFFER) ||
+    isAuction;
   const noPayoutDetailsSetWithOwnListing =
     isOwnListing && (authorNeedsPayoutDetails && !currentUser?.attributes?.stripeConnected);
 
   const payoutDetailsWarning = noPayoutDetailsSetWithOwnListing ? (
     <span className={payoutDetailsWarningClassName}>
-      <FormattedMessage id="ListingPage.payoutDetailsWarning" values={{ processType }} />
+      {isAuction ? (
+        <FormattedMessage id="ListingPage.payoutDetailsWarningAuction" />
+      ) : (
+        <FormattedMessage id="ListingPage.payoutDetailsWarning" values={{ processType }} />
+      )}
       <NamedLink name="StripePayoutPage">
         <FormattedMessage id="ListingPage.payoutDetailsWarningLink" />
       </NamedLink>
