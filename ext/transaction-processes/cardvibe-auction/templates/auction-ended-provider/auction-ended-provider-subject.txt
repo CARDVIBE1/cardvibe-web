@@ -1,0 +1,1 @@
+{{set-translations (asset "content/email-texts.json")}}{{t "AuctionEndedProvider.Subject" "Your auction for {listingTitle} has ended" listingTitle=transaction.listing.title customerDisplayName=transaction.customer.display-name}}

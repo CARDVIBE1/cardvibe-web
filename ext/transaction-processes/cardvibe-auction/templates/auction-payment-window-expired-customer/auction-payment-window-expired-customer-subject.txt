@@ -1,0 +1,1 @@
+{{set-translations (asset "content/email-texts.json")}}{{t "AuctionPaymentWindowExpiredCustomer.Subject" "Your purchase of {listingTitle} was canceled" listingTitle=transaction.listing.title customerDisplayName=transaction.customer.display-name}}

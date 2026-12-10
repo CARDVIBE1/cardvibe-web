@@ -1,0 +1,1 @@
+{{set-translations (asset "content/email-texts.json")}}{{t "AuctionBidWon.Subject" "You won the auction for {listingTitle}" listingTitle=transaction.listing.title customerDisplayName=transaction.customer.display-name}}
