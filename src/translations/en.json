@@ -1749,5 +1749,19 @@
   "HomeDashboard.badgeAuction": "Auction",
   "HomeDashboard.noListings": "No cards are listed yet.",
   "HomeDashboard.listCard": "List the first one",
-  "HomeDashboard.loadError": "The newest cards could not be loaded. Refresh the page to try again."
+  "HomeDashboard.loadError": "The newest cards could not be loaded. Refresh the page to try again.",
+  "ListingCard.badgeSale": "For Sale",
+  "ListingCard.badgeTrade": "For Trade",
+  "ListingCard.badgeBoth": "Both",
+  "ListingCard.badgeAuction": "Auction",
+  "CardSearchFilters.searchLabel": "Search cards",
+  "CardSearchFilters.categoriesLabel": "Categories",
+  "CardSearchFilters.more": "More",
+  "CardSearchFilters.less": "Less",
+  "CardSearchFilters.allInGroup": "All",
+  "CardSearchFilters.all": "All Listings",
+  "CardSearchFilters.forSale": "For Sale",
+  "CardSearchFilters.forTrade": "For Trade",
+  "CardSearchFilters.auctions": "Auctions",
+  "TopbarSearchForm.keywordsPlaceholder": "Search for cards, players, teams or sets…"
 }

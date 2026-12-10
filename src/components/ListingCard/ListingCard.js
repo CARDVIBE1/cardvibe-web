@@ -36,7 +36,7 @@ const LazyImage = lazyLoadWithDimensions(ResponsiveImage, { nearViewportMargin: 
 const CARD_CLOCK_MS = 30 * 1000;
 
 const AuctionTimeMaybe = props => {
-  const { listing, intl } = props;
+  const { listing, intl, className = css.auctionTime } = props;
   const [now, setNow] = useState(null);
   useEffect(() => {
     setNow(Date.now());
@@ -61,7 +61,80 @@ const AuctionTimeMaybe = props => {
       : phase === AUCTION_PHASE_ENDED
       ? intl.formatMessage({ id: 'ListingCard.auctionEnded' })
       : null;
-  return text ? <span className={css.auctionTime}>{text}</span> : null;
+  return text ? <span className={className}>{text}</span> : null;
+};
+
+// How the card is offered: an auction, or a standard listing for sale, for trade or both
+const getOfferBadge = (listing, isAuction) => {
+  if (isAuction) {
+    return { messageId: 'ListingCard.badgeAuction', className: css.badgeAuction };
+  }
+  const availableFor = listing?.attributes?.publicData?.available_for;
+  return availableFor === 'Sale'
+    ? { messageId: 'ListingCard.badgeSale', className: css.badgeSale }
+    : availableFor === 'Trade'
+    ? { messageId: 'ListingCard.badgeTrade', className: css.badgeTrade }
+    : availableFor === 'Both'
+    ? { messageId: 'ListingCard.badgeBoth', className: css.badgeBoth }
+    : null;
+};
+
+// The label of the seller's state, e.g. "NSW", from the listing field set up in Console
+const getStateLabel = (listing, config) => {
+  const state = listing?.attributes?.publicData?.state;
+  if (!state) {
+    return null;
+  }
+  const stateField = config.listing?.listingFields?.find(field => field.key === 'state');
+  const option = stateField?.enumOptions?.find(o => `${o.option}` === `${state}`);
+  return option?.label || null;
+};
+
+const IconPin = () => (
+  <svg className={css.pinIcon} viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+    <path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11Z" />
+    <circle cx="12" cy="10" r="2.3" />
+  </svg>
+);
+
+/**
+ * The card details from CardVibe's search design: title, player, price with how the card is
+ * offered, and the seller's state.
+ */
+const CardDetails = props => {
+  const { listing, config, intl, translations } = props;
+  const { titleFormatted, showPrice, priceTooltip, priceMessage, isAuction } = translations;
+  const player = listing?.attributes?.publicData?.player;
+  const badge = getOfferBadge(listing, isAuction);
+  const stateLabel = getStateLabel(listing, config);
+
+  return (
+    <div className={css.details}>
+      <div className={css.detailsTitle}>{titleFormatted}</div>
+      {player ? <div className={css.detailsPlayer}>{player}</div> : null}
+      <div className={css.detailsPriceRow}>
+        {showPrice ? (
+          <div className={css.detailsPrice} title={priceTooltip}>
+            {priceMessage}
+          </div>
+        ) : null}
+        {badge ? (
+          <span className={classNames(css.badge, badge.className)}>
+            {intl.formatMessage({ id: badge.messageId })}
+          </span>
+        ) : null}
+      </div>
+      {isAuction ? (
+        <AuctionTimeMaybe listing={listing} intl={intl} className={css.detailsAuctionTime} />
+      ) : null}
+      {stateLabel ? (
+        <div className={css.detailsLocation}>
+          <IconPin />
+          {stateLabel}
+        </div>
+      ) : null}
+    </div>
+  );
 };
 
 /**
@@ -122,6 +195,44 @@ const ListingCardImage = props => {
   );
 };
 
+// The template's price, title and author block, under the image
+const ListingCardInfo = props => {
+  const { listing, intl, translations, showListingImage, showAuthorInfo, darkMode } = props;
+  const {
+    titleFormatted,
+    showPrice,
+    priceTooltip,
+    priceMessage,
+    authorName,
+    isAuction,
+  } = translations;
+  return (
+    <div className={css.info}>
+      {showPrice ? (
+        <div
+          className={classNames(css.price, { [css.auctionPrice]: isAuction })}
+          title={priceTooltip}
+        >
+          {priceMessage}
+          {isAuction ? <AuctionTimeMaybe listing={listing} intl={intl} /> : null}
+        </div>
+      ) : null}
+      <div className={css.mainInfo}>
+        {showListingImage && (
+          <div className={classNames(css.title, { [css.lightText]: darkMode })}>
+            {titleFormatted}
+          </div>
+        )}
+        {showAuthorInfo ? (
+          <div className={classNames(css.authorInfo, { [css.lightText]: darkMode })}>
+            {authorName}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+};
+
 /**
  * ListingCard
  *
@@ -134,6 +245,8 @@ const ListingCardImage = props => {
  * @param {string?} props.renderSizes for img/srcset
  * @param {Function?} props.setActiveListing
  * @param {boolean?} props.showAuthorInfo
+ * @param {boolean?} props.showCardDetails show the player, how the card is offered and the
+ *   seller's state, as on the search page
  * @returns {JSX.Element} listing card to be used in search result panel etc.
  */
 export const ListingCard = props => {
@@ -149,22 +262,16 @@ export const ListingCard = props => {
     renderSizes,
     setActiveListing,
     showAuthorInfo = true,
+    showCardDetails = false,
     lazyLoadImage = true,
   } = props;
 
   const translations = getListingCardTranslations(listing, config, intl);
-  const {
-    titlePlain,
-    titleFormatted,
-    cardAriaLabel,
-    showPrice,
-    priceTooltip,
-    priceMessage,
-    authorName,
-    isAuction,
-  } = translations;
+  const { titlePlain, cardAriaLabel } = translations;
 
-  const classes = classNames(rootClassName || css.root, className);
+  const classes = classNames(rootClassName || css.root, className, {
+    [css.detailsRoot]: showCardDetails,
+  });
 
   const id = listing?.id?.uuid;
   const { title = '', publicData } = listing?.attributes || {};
@@ -219,29 +326,18 @@ export const ListingCard = props => {
           setActivePropsMaybe={setActivePropsMaybe}
         />
       )}
-      <div className={css.info}>
-        {showPrice ? (
-          <div
-            className={classNames(css.price, { [css.auctionPrice]: isAuction })}
-            title={priceTooltip}
-          >
-            {priceMessage}
-            {isAuction ? <AuctionTimeMaybe listing={listing} intl={intl} /> : null}
-          </div>
-        ) : null}
-        <div className={css.mainInfo}>
-          {showListingImage && (
-            <div className={classNames(css.title, { [css.lightText]: darkMode })}>
-              {titleFormatted}
-            </div>
-          )}
-          {showAuthorInfo ? (
-            <div className={classNames(css.authorInfo, { [css.lightText]: darkMode })}>
-              {authorName}
-            </div>
-          ) : null}
-        </div>
-      </div>
+      {showCardDetails ? (
+        <CardDetails listing={listing} config={config} intl={intl} translations={translations} />
+      ) : (
+        <ListingCardInfo
+          listing={listing}
+          intl={intl}
+          translations={translations}
+          showListingImage={showListingImage}
+          showAuthorInfo={showAuthorInfo}
+          darkMode={darkMode}
+        />
+      )}
     </NamedLink>
   );
 };

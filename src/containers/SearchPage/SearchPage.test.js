@@ -23,7 +23,7 @@ import SearchPageWithMap from './SearchPageWithMap';
 const getConnectedSearchPageForTests = layout =>
   layout?.searchPage?.variantType === 'map' ? SearchPageWithMap : SearchPageWithGrid;
 
-const { screen, userEvent, waitFor } = testingLibrary;
+const { screen, userEvent, waitFor, within } = testingLibrary;
 
 const noop = () => null;
 
@@ -308,6 +308,9 @@ const getSearchParams = config => {
       'metadata.auctionHighestBid',
       'metadata.auctionBidCount',
       'metadata.auctionEndsAt',
+      'publicData.player',
+      'publicData.available_for',
+      'publicData.state',
     ],
     'fields.user': ['profile.displayName', 'profile.abbreviatedName'],
     'fields.image': [
@@ -382,12 +385,13 @@ describe('SearchPage', () => {
       expect(getByText('Fish')).toBeInTheDocument();
       expect(queryByText('Freshwater')).not.toBeInTheDocument();
 
-      // Has Listing type filter
-      expect(getByText('FilterComponent.listingTypeLabel')).toBeInTheDocument();
-      expect(getByText('Rent bicycles daily')).toBeInTheDocument();
-      expect(getByText('Rent bicycles nightly')).toBeInTheDocument();
-      expect(getByText('Rent bicycles hourly')).toBeInTheDocument();
-      expect(getByText('Sell bicycles')).toBeInTheDocument();
+      // The sidebar has CardVibe's listing type buttons instead of the listing type filter
+      const filterColumn = within(screen.getByTestId('filterColumnAside'));
+      expect(filterColumn.getByText('FilterComponent.listingTypeLabel')).toBeInTheDocument();
+      expect(
+        filterColumn.getByRole('button', { name: 'CardSearchFilters.forSale' })
+      ).toBeInTheDocument();
+      expect(filterColumn.queryByText('Sell bicycles')).not.toBeInTheDocument();
 
       // Has Price filter
       expect(getByText('FilterComponent.priceLabel')).toBeInTheDocument();
@@ -566,42 +570,23 @@ describe('SearchPage', () => {
   });
 
   it('Check that Boat filters is revealed in grid variant', async () => {
-    const user = userEvent.setup();
-    // Select correct SearchPage variant according to route configuration
+    // The grid sidebar has CardVibe's listing type buttons instead of the template's listing type
+    // filter, so the listing type comes from the page path here
     const config = getConfig('grid');
     const routeConfiguration = getRouteConfiguration(config.layout);
-    const props = { ...commonProps };
+    const props = { ...commonProps, params: { listingType: 'sell-bicycles' } };
     const SearchPage = getConnectedSearchPageForTests(config.layout);
 
-    const { getByPlaceholderText, getByText, getAllByText, queryByText, getByRole } = render(
-      <SearchPage {...props} />,
-      {
-        initialState,
-        config,
-        routeConfiguration,
-        messages: {
-          'FieldSelectTree.screenreader.option': 'Choose {optionName}.',
-        },
-      }
-    );
-
-    await waitFor(() => {
-      // Has no Boat filter (primary)
-      expect(queryByText('Boat')).not.toBeInTheDocument();
-
-      // Has Listing type filter
-      expect(getByText('FilterComponent.listingTypeLabel')).toBeInTheDocument();
-      expect(getByText('Rent bicycles daily')).toBeInTheDocument();
-      expect(getByText('Rent bicycles nightly')).toBeInTheDocument();
-      expect(getByText('Rent bicycles hourly')).toBeInTheDocument();
-      expect(getByText('Sell bicycles')).toBeInTheDocument();
+    const { getAllByText } = render(<SearchPage {...props} />, {
+      initialState,
+      config,
+      routeConfiguration,
     });
 
-    // Test category intercation: click "Sell bicycles"
-    await user.click(getByRole('button', { name: 'Choose Sell bicycles.' }));
-
     // Has Boat filter (enum) using SelectMultipleFilter component (it contains also legend for screen readers)
-    expect(getAllByText('Boat')).toHaveLength(2);
+    await waitFor(() => {
+      expect(getAllByText('Boat')).toHaveLength(2);
+    });
   });
 
   it('Check that Listing type filter is not revealed when using a listing type path param', async () => {

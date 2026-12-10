@@ -65,21 +65,22 @@
 }
 
 .desktopIcon {
-  height: var(--topbarHeightDesktop);
+  height: 100%;
   border: none;
   padding-top: 2px;
 
   display: flex;
   width: 24px;
   align-self: stretch;
-  background-color: var(--colorSurface);
+  background-color: transparent;
 }
 
 .desktopInput {
   composes: p from global;
   flex-grow: 1;
   /* Font */
-  height: var(--topbarHeightDesktop);
+  height: 100%;
+  background-color: transparent;
   line-height: unset;
   border: none;
   padding-top: 0;

@@ -50,3 +50,11 @@
   font-weight: var(--fontWeightRegular);
   padding: 8px 8px 8px 0;
 }
+
+/* CardVibe: the result count reads as the heading of the results, as in the design */
+.searchResultSummary .resultsFound {
+  font-size: 20px;
+  line-height: 1.3;
+  font-weight: var(--fontWeightBold);
+  color: var(--colorWhite);
+}

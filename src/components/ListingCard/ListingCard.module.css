@@ -140,3 +140,140 @@
   word-break: break-word;
   hyphens: auto;
 }
+
+/* ================ CardVibe search card ================ */
+
+.detailsRoot {
+  padding: 8px 8px 12px;
+  border: 1px solid var(--colorGrey100);
+  border-radius: 12px;
+  background-color: var(--colorSurface);
+  color: var(--colorWhite);
+  transition: border-color var(--transitionStyleButton), box-shadow var(--transitionStyleButton);
+
+  &:hover,
+  &:focus-visible {
+    border-color: rgba(34, 211, 238, 0.6);
+    box-shadow: 0 0 18px rgba(34, 211, 238, 0.18);
+  }
+
+  & .aspectRatioWrapper {
+    border-radius: 8px;
+  }
+
+  /* The whole card lights up on hover, so the photo stays still */
+  & .aspectRatioWrapper:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  & .rootForImage {
+    border-color: rgba(255, 255, 255, 0.06);
+    border-radius: 8px;
+  }
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 4px 0;
+}
+
+.detailsTitle {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.3;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--colorWhite);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.detailsPlayer {
+  overflow: hidden;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--colorGrey700);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The badge drops below the price when a narrow card has no room for both */
+.detailsPriceRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 6px;
+  min-width: 0;
+  margin-top: 4px;
+}
+
+.detailsPrice {
+  min-width: 0;
+  font-size: 13px;
+  line-height: 1.3;
+  color: var(--colorGrey700);
+
+  & .priceValue {
+    font-size: 17px;
+    font-weight: var(--fontWeightBold);
+    color: var(--colorWhite);
+  }
+}
+
+.badge {
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--colorWhite);
+  white-space: nowrap;
+}
+
+.badgeSale {
+  background-color: #7c3aed;
+}
+
+.badgeTrade {
+  background-color: #0d9488;
+}
+
+.badgeBoth {
+  background-color: #2563eb;
+}
+
+.badgeAuction {
+  background-color: #b45309;
+}
+
+.detailsAuctionTime {
+  font-size: 12px;
+  line-height: 1.3;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--colorAttention);
+}
+
+.detailsLocation {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--colorGrey600);
+}
+
+/* The app gives every svg fill: currentColor; this icon is an outline */
+.pinIcon {
+  flex-shrink: 0;
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}

@@ -193,7 +193,7 @@ const TopbarDesktop = props => {
   const searchFormMaybe = showSearchForm ? (
     <TopbarSearchForm
       className={classNames(css.searchLink, { [css.takeAvailableSpace]: giveSpaceForSearch })}
-      desktopInputRoot={css.topbarSearchWithLeftPadding}
+      desktopInputRoot={css.searchPill}
       onSubmit={onSearchSubmit}
       initialValues={initialSearchFormValues}
       appConfig={config}

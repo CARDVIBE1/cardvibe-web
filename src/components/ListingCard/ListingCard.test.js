@@ -1,10 +1,18 @@
 import React from 'react';
 import '@testing-library/jest-dom';
 
-import { getHostedConfiguration, renderWithProviders as render } from '../../util/testHelpers';
+import {
+  getHostedConfiguration,
+  renderWithProviders as render,
+  testingLibrary,
+} from '../../util/testHelpers';
 import { createUser, createListing, fakeIntl } from '../../util/testData';
+import { types as sdkTypes } from '../../util/sdkLoader';
 
 import { ListingCard } from './ListingCard';
+
+const { screen } = testingLibrary;
+const { Money } = sdkTypes;
 
 const getConfig = () => {
   const hostedConfig = getHostedConfiguration();
@@ -47,5 +55,67 @@ describe('ListingCard', () => {
     );
     const tree = render(<ListingCard listing={listing} intl={fakeIntl} />, { config });
     expect(tree.asFragment().firstChild).toMatchSnapshot();
+  });
+
+  describe('card details', () => {
+    // The hosted "State" listing field, as CardVibe sets it up in Console
+    const getConfigWithStateField = () => {
+      const hostedConfig = getHostedConfiguration();
+      const stateField = {
+        key: 'state',
+        scope: 'public',
+        schemaType: 'enum',
+        label: 'State',
+        enumOptions: [{ option: 'nsw', label: 'NSW' }],
+        filterConfig: { showFilter: true, group: 'primary' },
+        saveConfig: { required: true },
+      };
+      return {
+        ...hostedConfig,
+        listingFields: {
+          listingFields: [...hostedConfig.listingFields.listingFields, stateField],
+        },
+      };
+    };
+
+    const cardListing = availableFor =>
+      createListing(
+        'listing1',
+        {
+          title: '2023 Panini Prizm',
+          price: new Money(2500, 'USD'),
+          publicData: { player: 'LeBron James Silver', available_for: availableFor, state: 'nsw' },
+        },
+        { author: createUser('user1') }
+      );
+
+    it('shows the player, how the card is offered and the seller state', () => {
+      render(<ListingCard listing={cardListing('Sale')} showCardDetails />, {
+        config: getConfigWithStateField(),
+      });
+
+      expect(screen.getByText('2023 Panini Prizm')).toBeInTheDocument();
+      expect(screen.getByText('LeBron James Silver')).toBeInTheDocument();
+      expect(screen.getByText('ListingCard.badgeSale')).toBeInTheDocument();
+      expect(screen.getByText('NSW')).toBeInTheDocument();
+      // The search card has no author line
+      expect(screen.queryByText('ListingCard.author')).not.toBeInTheDocument();
+    });
+
+    it('labels cards for trade and for both', () => {
+      const { unmount } = render(<ListingCard listing={cardListing('Trade')} showCardDetails />);
+      expect(screen.getByText('ListingCard.badgeTrade')).toBeInTheDocument();
+      unmount();
+
+      render(<ListingCard listing={cardListing('Both')} showCardDetails />);
+      expect(screen.getByText('ListingCard.badgeBoth')).toBeInTheDocument();
+    });
+
+    it('leaves out the badge and state when they are unknown', () => {
+      render(<ListingCard listing={cardListing(undefined)} showCardDetails />);
+
+      expect(screen.queryByText(/ListingCard\.badge/)).not.toBeInTheDocument();
+      expect(screen.queryByText('NSW')).not.toBeInTheDocument();
+    });
   });
 });

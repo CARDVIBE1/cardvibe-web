@@ -4,6 +4,7 @@ import classNames from 'classnames';
 
 import { FormattedMessage } from '../../util/reactIntl';
 import { parse } from '../../util/urlHelpers';
+import { createResourceLocatorString } from '../../util/routes';
 import { makeGetListingsByIdSelector } from '../../ducks/marketplaceData.duck';
 import { manageDisableScrolling, isScrollingDisabled } from '../../ducks/ui.duck';
 
@@ -18,8 +19,14 @@ import {
   onResetAll,
   createFilterValueChangeHandler,
   onSortBy,
+  getSearchPageResourceLocatorStringParams,
 } from './SearchPage.shared';
 
+import {
+  CardSearchBar,
+  CardSidebarFilters,
+  isReplacedInSidebar,
+} from './CardSearchFilters/CardSearchFilters';
 import FilterComponent from './FilterComponent';
 import MainPanelHeader from './MainPanelHeader/MainPanelHeader';
 import SearchFiltersMobile from './SearchFiltersMobile/SearchFiltersMobile';
@@ -55,6 +62,8 @@ export class SearchPageComponent extends Component {
 
     // SortBy
     this.handleSortBy = this.handleSortBy.bind(this);
+    this.handleUpdateFilters = this.handleUpdateFilters.bind(this);
+    this.handleKeywords = this.handleKeywords.bind(this);
   }
 
   // Invoked when a modal is opened from a child component,
@@ -119,6 +128,27 @@ export class SearchPageComponent extends Component {
   }
 
   // Reset all filter query parameters
+  // CardVibe's listing type and category buttons: in the sidebar, and above the results on phones
+  handleUpdateFilters(updatedParams) {
+    this.getHandleChangedValueFn(true)(updatedParams);
+  }
+
+  // The keyword search above the results on phones. Keyword results are sorted by relevance, so a search
+  // drops any other sort.
+  handleKeywords(keywordsValue) {
+    const { history, routeConfiguration, location } = this.props;
+    const { keywords, sort, ...otherParams } = validUrlQueryParamsFromProps(this.props);
+    const newKeywords = keywordsValue.trim();
+    const search = newKeywords
+      ? { ...otherParams, keywords: newKeywords }
+      : { ...otherParams, ...(sort ? { sort } : {}) };
+    const { routeName, pathParams } = getSearchPageResourceLocatorStringParams(
+      routeConfiguration,
+      location
+    );
+    history.push(createResourceLocatorString(routeName, routeConfiguration, pathParams, search));
+  }
+
   handleResetAll(e) {
     this.resetAll(e);
 
@@ -219,30 +249,37 @@ export class SearchPageComponent extends Component {
         <div className={css.layoutWrapperContainer}>
           <aside className={css.layoutWrapperFilterColumn} data-testid="filterColumnAside">
             <div className={css.filterColumnContent}>
-              {availableFilters.map(filterConfig => {
-                const key = `SearchFiltersDesktop.${filterConfig.scope || 'built-in'}.${
-                  filterConfig.key
-                }`;
-                const filterId = `SearchFiltersDesktop.${filterConfig.key.toLowerCase()}`;
-                return (
-                  <FilterComponent
-                    key={key}
-                    id={filterId}
-                    className={css.filter}
-                    config={filterConfig}
-                    containerId="SearchPageWithGrid_DesktopFilters"
-                    listingCategories={listingCategories}
-                    marketplaceCurrency={marketplaceCurrency}
-                    urlQueryParams={validQueryParams}
-                    initialValues={initialValues(this.props, this.state.currentQueryParams)}
-                    getHandleChangedValueFn={this.getHandleChangedValueFn}
-                    intl={intl}
-                    liveEdit
-                    showAsPopup={false}
-                    isDesktop
-                  />
-                );
-              })}
+              <CardSidebarFilters
+                urlQueryParams={validQueryParams}
+                onUpdateFilters={this.handleUpdateFilters}
+                showListingTypes={!listingTypePathParam}
+              />
+              {availableFilters
+                .filter(f => !isReplacedInSidebar(f))
+                .map(filterConfig => {
+                  const key = `SearchFiltersDesktop.${filterConfig.scope || 'built-in'}.${
+                    filterConfig.key
+                  }`;
+                  const filterId = `SearchFiltersDesktop.${filterConfig.key.toLowerCase()}`;
+                  return (
+                    <FilterComponent
+                      key={key}
+                      id={filterId}
+                      className={css.filter}
+                      config={filterConfig}
+                      containerId="SearchPageWithGrid_DesktopFilters"
+                      listingCategories={listingCategories}
+                      marketplaceCurrency={marketplaceCurrency}
+                      urlQueryParams={validQueryParams}
+                      initialValues={initialValues(this.props, this.state.currentQueryParams)}
+                      getHandleChangedValueFn={this.getHandleChangedValueFn}
+                      intl={intl}
+                      liveEdit
+                      showAsPopup={false}
+                      isDesktop
+                    />
+                  );
+                })}
               <button className={css.resetAllButton} onClick={e => this.handleResetAll(e)}>
                 <FormattedMessage id={'SearchFiltersMobile.resetAll'} />
               </button>
@@ -251,6 +288,13 @@ export class SearchPageComponent extends Component {
 
           <div id="main-content" className={css.layoutWrapperMain} role="main">
             <div className={css.searchResultContainer}>
+              <CardSearchBar
+                urlQueryParams={validQueryParams}
+                listingCategories={listingCategories}
+                onUpdateFilters={this.handleUpdateFilters}
+                onSubmitKeywords={this.handleKeywords}
+                showListingTypes={!listingTypePathParam}
+              />
               <SearchFiltersMobile
                 className={css.searchFiltersMobileList}
                 urlQueryParams={validQueryParams}
