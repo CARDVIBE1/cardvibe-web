@@ -34,7 +34,7 @@
   color: var(--colorGrey700);
   letter-spacing: 0.1px;
 
-  background-color: var(--colorWhite);
+  background-color: var(--colorSurface);
 
   /* Borders */
   border-style: solid;
@@ -95,7 +95,7 @@
   transition: var(--transitionStyleButton);
 
   /* Caret should have same bg-color and border as label */
-  background-color: var(--colorWhite);
+  background-color: var(--colorSurface);
   border-right-style: solid;
   border-right-color: var(--colorGrey100);
   border-right-width: 1px;

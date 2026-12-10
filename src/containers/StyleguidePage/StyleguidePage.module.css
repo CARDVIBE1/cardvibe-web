@@ -196,7 +196,7 @@
 .colorDescription {
   flex-grow: 1;
   width: 100%;
-  background-color: #fff;
+  background-color: var(--colorSurface);
   padding: calc(2 * var(--spacingUnit));
 
   @media (--viewportMedium) {
@@ -295,7 +295,7 @@
 .colorWhite {
   composes: color;
   color: black;
-  background-color: var(--colorWhite);
+  background-color: var(--colorSurface);
 }
 
 .colorGrey50 {
@@ -331,13 +331,13 @@
 }
 .colorGrey700 {
   composes: color;
-  background-color: var(--colorGrey700);
+  background-color: var(--colorSurfaceRaised);
 }
 .colorGrey800 {
   composes: color;
-  background-color: var(--colorGrey800);
+  background-color: var(--colorSurfaceRaised);
 }
 .colorGrey900 {
   composes: color;
-  background-color: var(--colorGrey900);
+  background-color: var(--colorSurfaceRaised);
 }

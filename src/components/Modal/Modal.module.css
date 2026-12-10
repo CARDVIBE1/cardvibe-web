@@ -12,7 +12,7 @@
 
     /* Add default background color to avoid bouncing scroll showing the
    page contents from behind the modal. */
-    background-color: var(--colorWhite);
+    background-color: var(--colorSurface);
 
     /* Additional styles for the modal window, dimming the background and positioning the modal */
     min-height: 100vh;
@@ -39,7 +39,7 @@
     flex-direction: column;
     padding: var(--modalPadding);
 
-    background-color: var(--colorWhite);
+    background-color: var(--colorSurface);
     border-radius: var(--borderRadius);
     border-bottom: none;
 

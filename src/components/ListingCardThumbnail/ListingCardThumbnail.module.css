@@ -23,7 +23,7 @@
 /*  Modify or extend the available fallback styles here. */
 .white {
   color: var(--colorGrey800);
-  background-color: var(--colorWhite);
+  background-color: var(--colorSurface);
 }
 
 .grey {
@@ -33,7 +33,7 @@
 
 .black {
   color: var(--colorWhite);
-  background-color: var(--colorBlack);
+  background-color: var(--colorImageBackdrop);
 }
 
 .main-brand {

@@ -42,7 +42,7 @@
   /* Font */
   color: var(--colorGrey700);
 
-  background-color: var(--colorWhite);
+  background-color: var(--colorSurface);
 
   /* Dimensions */
   padding: 0;
@@ -176,7 +176,7 @@
   transform: rotate(45deg);
 
   /* Caret should have same bg-color and border as label */
-  background-color: var(--colorWhite);
+  background-color: var(--colorSurface);
   border-right-style: solid;
   border-right-color: var(--colorGrey100);
   border-right-width: 1px;

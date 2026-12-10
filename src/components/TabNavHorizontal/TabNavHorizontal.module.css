@@ -7,7 +7,7 @@
 }
 
 .darkSkin {
-  background-color: var(--colorGrey700);
+  background-color: var(--colorSurfaceRaised);
 }
 
 .tab {
@@ -76,7 +76,7 @@
 
 /* Dark skin */
 .tabContentDarkSkin {
-  color: var(--colorGrey200);
+  color: var(--colorGrey700);
 
   &:hover,
   &:focus {
@@ -85,7 +85,7 @@
 }
 
 .selectedTabContentDarkSkin {
-  border-bottom-color: var(--colorWhite);
+  border-bottom-color: var(--colorSurface);
   color: var(--colorWhite);
 }
 

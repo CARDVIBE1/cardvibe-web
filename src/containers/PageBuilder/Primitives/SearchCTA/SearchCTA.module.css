@@ -25,7 +25,7 @@
 
 .searchBarContainer {
   composes: align;
-  background-color: var(--colorWhite);
+  background-color: var(--colorSurface);
   border-color: var(--colorGrey800);
   border-width: 1px;
   color: var(--colorGrey500);

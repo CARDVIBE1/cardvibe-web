@@ -50,7 +50,7 @@
   align-items: center;
 
   /* fill */
-  background-color: var(--colorWhite);
+  background-color: var(--colorSurface);
 
   /* shadows */
   box-shadow: var(--boxShadow);
@@ -131,7 +131,7 @@
 
   /* Style: red dot with white border */
   background-color: var(--colorFail);
-  border: 2px solid var(--colorWhite);
+  border: 2px solid var(--colorSurface);
 
   animation-name: notificationPop;
   animation-duration: 0.1s;
@@ -205,7 +205,7 @@
     min-height: max(100%, 100vh);
     height: auto;
     padding: 24px;
-    background-color: var(--colorWhite);
+    background-color: var(--colorSurface);
     border-bottom: none;
   }
 }

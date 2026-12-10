@@ -102,7 +102,7 @@
   margin-top: 0;
 
   /* Colors */
-  background-color: var(--colorWhite);
+  background-color: var(--colorSurface);
 
   @media (--viewportLarge) {
     background-color: var(--colorGrey50);

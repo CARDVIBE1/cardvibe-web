@@ -11,7 +11,7 @@
 }
 
 :global(.image-gallery-slide-wrapper) {
-  background-color: var(--colorBlack);
+  background-color: var(--colorImageBackdrop);
 
   @media (--viewportMedium) {
     padding: 0 10%;
@@ -23,7 +23,7 @@
   width: 100%;
   height: 100vh;
   padding: 0;
-  background-color: var(--colorBlack);
+  background-color: var(--colorImageBackdrop);
 
   @media (--viewportMedium) {
     padding: 100px 0;

@@ -43,7 +43,7 @@
 .ownMessageContent {
   composes: textSmall from global;
   box-shadow: var(--boxShadow);
-  background-color: var(--colorWhite);
+  background-color: var(--colorSurface);
   border-radius: 8px;
   display: flex;
   padding: var(--spacing-md, 8px) var(--spacing-lg, 12px);
@@ -114,7 +114,7 @@
 
 .ownMessageContentUnverified {
   background-color: var(--colorGrey600);
-  color: var(--colorGrey100);
+  color: var(--colorGrey700);
 }
 
 /* Notes below own message bubble */

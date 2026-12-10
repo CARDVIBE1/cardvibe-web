@@ -37,7 +37,7 @@
   align-items: center;
   align-self: stretch;
   border: none;
-  background-color: var(--colorWhite);
+  background-color: var(--colorSurface);
 }
 
 .customIconLocation {
@@ -78,7 +78,7 @@
   width: calc(100% + 16px);
   min-width: 288px;
   margin-top: 0;
-  background-color: var(--colorWhite);
+  background-color: var(--colorSurface);
   border-radius: var(--borderRadiusMedium);
   box-shadow: var(--boxShadowPopup);
   z-index: calc(var(--zIndexPopup) + 1);

@@ -220,11 +220,11 @@
 
 /* dark inline code */
 .darkTheme code {
-  background-color: var(--colorGrey700);
-  color: var(--colorGrey100);
+  background-color: var(--colorSurfaceRaised);
+  color: var(--colorGrey700);
 }
 
 /* dark code block */
 .darkTheme pre {
-  background-color: var(--colorGrey700);
+  background-color: var(--colorSurfaceRaised);
 }

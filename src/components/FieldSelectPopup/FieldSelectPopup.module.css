@@ -15,7 +15,7 @@
   width: 100%;
   margin: 0;
   padding: 6px 24px 4px 12px;
-  background-color: #fff;
+  background-color: var(--colorSurface);
   text-align: left;
 
   /* Borders */
@@ -44,7 +44,7 @@
   transition: all ease-in-out 100ms;
 }
 .trigger:focus {
-  background-color: #fff;
+  background-color: var(--colorSurface);
   border-color: #80bdff;
   box-shadow: 0 0 0 0.2rem rgb(0 123 255 / 25%);
   transition: all ease-in-out 100ms;
@@ -113,7 +113,7 @@
   width: 100%;
   z-index: calc(var(--zIndexModal) + 2);
 
-  background-color: var(--colorWhite);
+  background-color: var(--colorSurface);
   border: 1px solid var(--colorGrey100);
   box-shadow: var(--boxShadowPopup);
   border-radius: var(--borderRadiusMedium);

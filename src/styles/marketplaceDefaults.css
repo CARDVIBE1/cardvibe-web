@@ -20,35 +20,40 @@
   * Colors used for different functions (like error texts)
   * Subtle color variants are used in Stripe verification status box
   */
-  --colorSuccess: #138041;
-  --colorSuccessDark: #0d542a;
-  --colorSuccessLight: #1aad57;
-  --colorSuccessSubtle: #f0fff6;
-  --colorFail: #e7000b;
-  --colorFailDark: #cc0000;
-  --colorFailSubtle: #fff0f0;
-  --colorAttention: #ffaa00;
-  --colorAttentionDark: #b25900;
-  --colorAttentionSubtle: #fff7f0;
+  --colorSuccess: #22c55e;
+  --colorSuccessDark: #16a34a;
+  --colorSuccessLight: #4ade80;
+  --colorSuccessSubtle: #0f2a1c;
+  --colorFail: #f43f5e;
+  --colorFailDark: #e11d48;
+  --colorFailSubtle: #2a1219;
+  --colorAttention: #f59e0b;
+  --colorAttentionDark: #fbbf24;
+  --colorAttentionSubtle: #2a1f0d;
   --colorBannedLight: var(--marketplaceColorLight);
   --colorBannedDark: var(--marketplaceColor);
 
   /* B&W and Grey palette */
 
   --colorWhite: hsl(0 0% 100%);
-  --colorGrey50: hsl(240 3% 98%);
-  --colorGrey100: hsl(240 3% 90%);
-  --colorGrey200: hsl(240 3% 80%);
-  --colorGrey300: hsl(240 3% 70%);
-  --colorGrey400: hsl(240 3% 60%);
-  --colorGrey500: hsl(240 3% 50%);
-  --colorGrey600: hsl(240 3% 40%);
-  --colorGrey700: hsl(240 3% 30%);
-  --colorGrey800: hsl(240 3% 20%);
-  --colorGrey900: hsl(240 3% 10%);
-  --colorBlack: hsl(0 0% 0%);
+  --colorGrey50: #0b0d17;
+  --colorGrey100: #252b45;
+  --colorGrey200: #343b5c;
+  --colorGrey300: #565e84;
+  --colorGrey400: #737ba0;
+  --colorGrey500: #8f97b8;
+  --colorGrey600: #aab1cc;
+  --colorGrey700: #cfd4e6;
+  --colorGrey800: #e3e7f3;
+  --colorGrey900: #f3f5fb;
+  --colorBlack: #f8f9ff;
 
-  --colorLightTransparent: rgba(255, 255, 255, 0.65);
+  /* CardVibe dark theme surfaces: white is kept for text and icons on accent colours */
+  --colorSurface: #131726;
+  --colorSurfaceRaised: #1a1f33;
+  --colorImageBackdrop: #05060b;
+
+  --colorLightTransparent: rgba(19, 23, 38, 0.75);
 
   /**
   * Marketplace color comes by default from src/config/brandingConfig.js
@@ -56,24 +61,24 @@
   * In the future, we are planning to bring more --marketplace* CSS Properties
   * from hosted assets, which means that they could be managed through Console.
   */
-  --marketplaceColor: #6938ef; /* hsl(256, 85%, 58%) */
-  --marketplaceColorLight: #4a12e2; /* hsl(256, 85%, 48%) */
-  --marketplaceColorDark: #8d68f3; /* hsl(256, 85%, 68% */
+  --marketplaceColor: #22d3ee;
+  --marketplaceColorLight: #67e8f9;
+  --marketplaceColorDark: #06b6d4;
 
   /** 
    * The fill color used by <PrimaryButton>
    * These might be overwritten by values from hosted assets
    */
-  --colorPrimaryButton: #138041;
-  --colorPrimaryButtonDark: #0d542a;
-  --colorPrimaryButtonLight: #1aad57;
+  --colorPrimaryButton: #0891b2;
+  --colorPrimaryButtonDark: #0e7490;
+  --colorPrimaryButtonLight: #22d3ee;
 
   /** 
    * The fill color used by <SecondaryButton>
    */
-  --colorSecondaryButton: var(--colorWhite);
-  --colorSecondaryButtonDark: var(--colorWhite);
-  --colorSecondaryButtonLight: var(--colorWhite);
+  --colorSecondaryButton: var(--colorSurfaceRaised);
+  --colorSecondaryButtonDark: #232945;
+  --colorSecondaryButtonLight: var(--colorSurfaceRaised);
 
   /**
    * Colors used for the user inbox item status
@@ -108,19 +113,19 @@
   --spacingUnitDesktop: 8px;
 
   /* Shadows */
-  --boxShadow: 0 2px 4px 0 rgba(0, 0, 0, 0.1);
-  --boxShadowTop: 0 -2px 4px 0 rgba(0, 0, 0, 0.1);
-  --boxShadowLight: 0 2px 4px 0 rgba(0, 0, 0, 0.05);
-  --boxShadowPopup: 0 8px 16px 0 rgba(0, 0, 0, 0.3);
-  --boxShadowPopupLight: 0 3px 6px 0 rgba(0, 0, 0, 0.2);
-  --boxShadowBreakdown: 0 3px 6px 0 rgba(0, 0, 0, 0.2);
-  --boxShadowButton: 0 4px 8px 0 rgba(0, 0, 0, 0.1);
-  --boxShadowListingCard: 0 0 50px 0 rgba(0, 0, 0, 0.1);
-  --boxShadowFeaturedListingCard: 0 0 30px 0px rgba(0, 0, 0, 0.1);
+  --boxShadow: 0 2px 4px 0 rgba(0, 0, 0, 0.5);
+  --boxShadowTop: 0 -2px 4px 0 rgba(0, 0, 0, 0.5);
+  --boxShadowLight: 0 2px 4px 0 rgba(0, 0, 0, 0.5);
+  --boxShadowPopup: 0 8px 16px 0 rgba(0, 0, 0, 0.5);
+  --boxShadowPopupLight: 0 3px 6px 0 rgba(0, 0, 0, 0.5);
+  --boxShadowBreakdown: 0 3px 6px 0 rgba(0, 0, 0, 0.5);
+  --boxShadowButton: 0 4px 8px 0 rgba(0, 0, 0, 0.5);
+  --boxShadowListingCard: 0 0 50px 0 rgba(0, 0, 0, 0.5);
+  --boxShadowFeaturedListingCard: 0 0 30px 0px rgba(0, 0, 0, 0.5);
   --boxShadowNotFoundPageSearch: 0 2px 4px 0 rgba(0, 0, 0, 0.5);
-  --boxShadowSectionLocationHover: 0 10px 30px 0 rgba(0, 0, 0, 0.1);
-  --boxShadowBottomForm: 0 -2px 4px 0 rgba(0, 0, 0, 0.05);
-  --boxShadowFilterButton: 0 4px 16px 0 rgba(0, 0, 0, 0.2);
+  --boxShadowSectionLocationHover: 0 10px 30px 0 rgba(0, 0, 0, 0.5);
+  --boxShadowBottomForm: 0 -2px 4px 0 rgba(0, 0, 0, 0.5);
+  --boxShadowFilterButton: 0 4px 16px 0 rgba(0, 0, 0, 0.5);
 
   /* ================ Z-index base levels ================ */
 
@@ -484,7 +489,7 @@ select {
 
   /* 6 + 24 + 4 + borders are divisible by 6 */
   padding: 6px 12px 4px 12px;
-  background-color: #fff;
+  background-color: var(--colorSurface);
 
   /* Borders */
   border-radius: 6px;
@@ -500,7 +505,7 @@ select {
   appearance: none;
 
   /* Background */
-  background-image: url("data:image/svg+xml,%3Csvg width='10' height='16' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%232D4053' stroke='%232D4053' stroke-width='.5' fill-rule='evenodd'%3E%3Cpath d='M4.687 15.315a.443.443 0 0 0 .626 0l3.557-3.556a.446.446 0 0 0-.629-.629L5 14.37l-3.241-3.24a.445.445 0 0 0-.629.63l3.557 3.553v.002ZM5.313 1.13a.443.443 0 0 0-.626 0L1.13 4.685a.446.446 0 0 0 .629.63L5 2.074l3.241 3.24a.445.445 0 0 0 .629-.629L5.313 1.131V1.13Z'/%3E%3C/g%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg width='10' height='16' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='%23AAB1CC' stroke='%23AAB1CC' stroke-width='.5' fill-rule='evenodd'%3E%3Cpath d='M4.687 15.315a.443.443 0 0 0 .626 0l3.557-3.556a.446.446 0 0 0-.629-.629L5 14.37l-3.241-3.24a.445.445 0 0 0-.629.63l3.557 3.553v.002ZM5.313 1.13a.443.443 0 0 0-.626 0L1.13 4.685a.446.446 0 0 0 .629.63L5 2.074l3.241 3.24a.445.445 0 0 0 .629-.629L5.313 1.131V1.13Z'/%3E%3C/g%3E%3C/svg%3E");
   background-position: center right 12px;
   background-size: 8px 14px;
 
@@ -521,7 +526,7 @@ select:hover {
   transition: all ease-in-out 100ms;
 }
 select:focus {
-  background-color: #fff;
+  background-color: var(--colorSurface);
   border-color: #80bdff;
   box-shadow: 0 0 0 0.2rem rgb(0 123 255 / 25%);
   transition: all ease-in-out 100ms;
@@ -545,7 +550,7 @@ textarea {
 
   /* 6 + 24 + 4 + borders are divisible by 6 */
   padding: 6px 12px 4px 12px;
-  background-color: #fff;
+  background-color: var(--colorSurface);
 
   /* Borders */
   border-radius: 6px;
@@ -573,7 +578,7 @@ textarea:hover {
 }
 input:focus,
 textarea:focus {
-  background-color: #fff;
+  background-color: var(--colorSurface);
   border-color: #80bdff;
   box-shadow: 0 0 0 0.2rem rgb(0 123 255 / 25%);
   transition: all ease-in-out 100ms;
@@ -896,7 +901,7 @@ textarea {
 
   /* 6 + 24 + 4 + borders are divisible by 6 */
   padding: 6px 12px 4px 12px;
-  background-color: #fff;
+  background-color: var(--colorSurface);
 
   /* Borders */
   border-radius: 6px;
@@ -922,7 +927,7 @@ textarea {
   transition: all ease-in-out 100ms;
 }
 .marketplaceInputStyles:focus {
-  background-color: #fff;
+  background-color: var(--colorSurface);
   border-color: #80bdff;
   box-shadow: 0 0 0 0.2rem rgb(0 123 255 / 25%);
   transition: all ease-in-out 100ms;
@@ -1271,13 +1276,13 @@ textarea {
   text-align: center;
 
   /* Colors */
-  background-color: var(--colorWhite);
+  background-color: var(--colorSurface);
   color: var(--colorGrey700);
 
   /* Borders */
   border-radius: var(--borderRadius);
   border: 1px solid var(--colorGrey100);
-  background: var(--colorWhite);
+  background: var(--colorSurface);
 
   cursor: pointer;
   transition: var(--transitionStyleButton);
@@ -1327,7 +1332,7 @@ textarea {
   flex-direction: column;
   padding: var(--modalPadding);
 
-  background-color: var(--colorWhite);
+  background-color: var(--colorSurface);
   border-radius: var(--borderRadius);
   border-bottom: none;
 
@@ -1354,7 +1359,7 @@ textarea {
   height: 100vh;
   padding: 0;
 
-  background-color: var(--colorWhite);
+  background-color: var(--colorSurface);
   border-radius: var(--borderRadius);
 
   @media (--viewportMedium) {
@@ -1565,4 +1570,36 @@ textarea {
   @media (--viewportMedium) {
     margin-top: 32px;
   }
+}
+
+/* ================ CardVibe dark theme ================ */
+
+/**
+ * CardVibe's brand colours are set here, not in Console's branding asset: the theme needs this
+ * exact teal. !important lets them win over the inline custom properties that the app sets from
+ * the hosted branding config.
+ */
+:root,
+[style*='--marketplaceColor'] {
+  --marketplaceColor: #22d3ee !important;
+  --marketplaceColorDark: #06b6d4 !important;
+  --marketplaceColorLight: #67e8f9 !important;
+}
+
+/* Primary actions use the teal-to-purple accent from the approved designs */
+.buttonPrimary,
+.buttonPrimaryInline {
+  background-image: linear-gradient(90deg, #0891b2 0%, #7c3aed 100%);
+}
+
+.buttonPrimary:hover,
+.buttonPrimary:focus,
+.buttonPrimaryInline:hover,
+.buttonPrimaryInline:focus {
+  background-image: linear-gradient(90deg, #0e7490 0%, #6d28d9 100%);
+}
+
+.buttonPrimary:disabled,
+.buttonPrimaryInline:disabled {
+  background-image: none;
 }

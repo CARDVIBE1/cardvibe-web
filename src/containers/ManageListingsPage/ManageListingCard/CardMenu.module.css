@@ -64,7 +64,7 @@
   right: 0;
   z-index: var(--zIndexPopup);
 
-  background-color: var(--colorGrey700);
+  background-color: var(--colorSurfaceRaised);
   border-radius: var(--borderRadiusMedium);
   box-shadow: var(--boxShadowPopup);
 }
@@ -104,9 +104,9 @@
 }
 
 .menuItemDisabled {
-  color: var(--colorGrey100);
+  color: var(--colorGrey700);
 
   &:hover {
-    color: var(--colorGrey100);
+    color: var(--colorGrey700);
   }
 }

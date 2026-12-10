@@ -261,7 +261,7 @@
 
 .detailCard {
   @media (--viewportLarge) {
-    background-color: var(--colorWhite);
+    background-color: var(--colorSurface);
     border: 1px solid var(--colorGrey100);
     border-radius: 2px;
   }

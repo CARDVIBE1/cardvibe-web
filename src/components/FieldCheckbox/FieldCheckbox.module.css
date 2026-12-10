@@ -31,6 +31,11 @@
     stroke: var(--colorGrey300);
   }
 
+  /* CardVibe: the check mark shows only when checked, so it can't show on dark backgrounds */
+  &:checked + label .checkmark {
+    fill: var(--colorWhite);
+  }
+
   /* Display the "check" when checked */
   &:checked + label .checked {
     display: inline;
@@ -112,4 +117,8 @@
   margin-top: -1px;
   margin-bottom: 1px;
   cursor: pointer;
+}
+
+.checkmark {
+  fill: transparent;
 }

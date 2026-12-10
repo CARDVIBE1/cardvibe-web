@@ -13,7 +13,7 @@
   transform: translate3d(0, 0, 0);
 
   box-shadow: var(--boxShadowTop);
-  background-color: white;
+  background-color: var(--colorSurface);
 
   @media (--viewportLarge) {
     z-index: unset;

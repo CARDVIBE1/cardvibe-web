@@ -15,7 +15,7 @@
     margin: 56px 0 24px 0;
 
     /* Coloring */
-    background-color: var(--colorWhite);
+    background-color: var(--colorSurface);
     border: 1px solid var(--colorGrey100);
     border-radius: 2px;
   }

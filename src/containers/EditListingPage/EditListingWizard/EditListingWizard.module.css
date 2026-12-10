@@ -32,7 +32,7 @@
   flex-direction: row;
   padding: 0;
   flex-shrink: 0;
-  background-color: var(--colorWhite);
+  background-color: var(--colorSurface);
   box-shadow: var(--boxShadowLight);
   border-top: 1px solid var(--colorGrey100);
   overflow-x: scroll;

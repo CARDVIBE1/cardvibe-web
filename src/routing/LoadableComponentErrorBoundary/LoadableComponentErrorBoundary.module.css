@@ -20,7 +20,7 @@
   justify-content: center;
 
   /* fill */
-  background-color: var(--colorWhite);
+  background-color: var(--colorSurface);
 
   /* shadows */
   box-shadow: var(--boxShadow);

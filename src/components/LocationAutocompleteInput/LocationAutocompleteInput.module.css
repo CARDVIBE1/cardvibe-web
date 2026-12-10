@@ -10,7 +10,7 @@
   width: 24px;
   align-self: stretch;
   border-bottom: 2px solid var(--marketplaceColor);
-  background-color: var(--colorWhite);
+  background-color: var(--colorSurface);
 }
 
 .iconSvg {
@@ -141,7 +141,7 @@ bottom of the container.
     }
     &:hover,
     &.highlighted {
-      border-left: 6px solid var(--colorWhite);
+      border-left: 6px solid var(--colorSurface);
       color: var(--colorWhite);
     }
   }
