@@ -169,7 +169,7 @@ describe('ProfilePage', () => {
     expect(screen.getByText('ListingCard.price')).toBeInTheDocument();
   });
 
-  it('Check that review information is shown correctly', async () => {
+  it('shows vouches in place of reviews', async () => {
     let rendered = {};
     await act(async () => {
       rendered = render(<ProfilePage {...props} />, {
@@ -179,14 +179,10 @@ describe('ProfilePage', () => {
     });
     const { getByRole } = rendered;
 
-    expect(
-      getByRole('heading', { name: 'ProfilePage.reviewsFromMyCustomersTitle' })
-    ).toBeInTheDocument();
-
-    expect(screen.getByText('Awesome!')).toBeInTheDocument();
-    expect(screen.getByText('reviewerA display name')).toBeInTheDocument();
-    expect(screen.getByText('March 2024')).toBeInTheDocument();
-    expect(screen.getAllByTitle('3/5')).toHaveLength(2);
+    expect(getByRole('heading', { name: 'ProfilePage.vouchesTitle' })).toBeInTheDocument();
+    expect(screen.getByText('VouchSummary.none')).toBeInTheDocument();
+    // No written reviews
+    expect(screen.queryByText('Awesome!')).not.toBeInTheDocument();
   });
 });
 

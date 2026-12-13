@@ -262,14 +262,11 @@ describe('ListingPage variants', () => {
       // Has details location title
       expect(getByRole('heading', { name: 'ListingPage.locationTitle' })).toBeInTheDocument();
 
-      // Has details reviews title
-      const reviewsTitle = getByRole('heading', { name: 'ListingPage.reviewsTitle' });
-      expect(reviewsTitle).toBeInTheDocument();
-      const sectionReviews = within(reviewsTitle.parentNode.parentNode);
-      expect(sectionReviews.getByText('It was awesome!')).toBeInTheDocument();
-      expect(sectionReviews.getByText('reviewerA display name')).toBeInTheDocument();
-      expect(sectionReviews.getByText('June 2023')).toBeInTheDocument();
-      expect(sectionReviews.getAllByTitle('4/5')).toHaveLength(2);
+      // CardVibe: the seller's vouches in place of reviews
+      const vouchesTitle = getByRole('heading', { name: 'ListingPage.vouchesTitle' });
+      expect(vouchesTitle).toBeInTheDocument();
+      const sectionVouches = within(vouchesTitle.parentNode.parentNode);
+      expect(sectionVouches.getByText('VouchSummary.none')).toBeInTheDocument();
 
       // Has details provider/author title
       expect(getByRole('heading', { name: 'ListingPage.aboutProviderTitle' })).toBeInTheDocument();
@@ -317,14 +314,11 @@ describe('ListingPage variants', () => {
       // Has details location title
       expect(getByRole('heading', { name: 'ListingPage.locationTitle' })).toBeInTheDocument();
 
-      // Has details reviews title
-      const reviewsTitle = getByRole('heading', { name: 'ListingPage.reviewsTitle' });
-      expect(reviewsTitle).toBeInTheDocument();
-      const sectionReviews = within(reviewsTitle.parentNode.parentNode);
-      expect(sectionReviews.getByText('It was awesome!')).toBeInTheDocument();
-      expect(sectionReviews.getByText('reviewerA display name')).toBeInTheDocument();
-      expect(sectionReviews.getByText('June 2023')).toBeInTheDocument();
-      expect(sectionReviews.getAllByTitle('4/5')).toHaveLength(2);
+      // CardVibe: the seller's vouches in place of reviews
+      const vouchesTitle = getByRole('heading', { name: 'ListingPage.vouchesTitle' });
+      expect(vouchesTitle).toBeInTheDocument();
+      const sectionVouches = within(vouchesTitle.parentNode.parentNode);
+      expect(sectionVouches.getByText('VouchSummary.none')).toBeInTheDocument();
 
       // Has details provider/author title
       expect(getByRole('heading', { name: 'ListingPage.aboutProviderTitle' })).toBeInTheDocument();

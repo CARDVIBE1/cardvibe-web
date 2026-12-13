@@ -36,13 +36,13 @@ export const getStateDataForPurchaseProcess = (txInfo, processInfo) => {
     .cond([states.COMPLETED, _], () => {
       return { processName, processState, actionNeeded: true };
     })
-    .cond([states.REVIEWED_BY_PROVIDER, CUSTOMER], () => {
+    .cond([states.VOUCHED_BY_PROVIDER, CUSTOMER], () => {
       return { processName, processState, actionNeeded: true };
     })
-    .cond([states.REVIEWED_BY_CUSTOMER, PROVIDER], () => {
+    .cond([states.VOUCHED_BY_CUSTOMER, PROVIDER], () => {
       return { processName, processState, actionNeeded: true };
     })
-    .cond([states.REVIEWED, _], () => {
+    .cond([states.VOUCHED, _], () => {
       return { processName, processState, isFinal: true };
     })
     .default(() => {

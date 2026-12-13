@@ -46,7 +46,7 @@ const cardImage = {
   },
 };
 
-const createCardListing = (id, { title, player, amount, availableFor, state, auction }) => {
+const createCardListing = (id, { title, player, amount, openToTrade, state, auction }) => {
   const auctionEndsAt = Math.floor(Date.now() / 1000) + 2 * 24 * 3600;
   const auctionData = auction
     ? {
@@ -55,7 +55,7 @@ const createCardListing = (id, { title, player, amount, availableFor, state, auc
         auctionStartsAt: auctionEndsAt - 7 * 24 * 3600,
         auctionEndsAt,
       }
-    : { listingType: 'free-listing', available_for: availableFor };
+    : { listingType: 'sale', open_to_trade: !!openToTrade };
   return createListing(
     id,
     {
@@ -75,21 +75,21 @@ const cardListings = [
     title: '2023 Panini Prizm',
     player: 'LeBron James Silver',
     amount: 2500,
-    availableFor: 'Sale',
+    openToTrade: false,
     state: 'nsw',
   }),
   createCardListing('card-trade', {
     title: '2022 Panini Prizm',
     player: 'Patrick Mahomes II',
     amount: 4000,
-    availableFor: 'Trade',
+    openToTrade: true,
     state: 'vic',
   }),
   createCardListing('card-both', {
     title: '2023 Panini Mosaic',
     player: 'Luka Doncic',
     amount: 3000,
-    availableFor: 'Both',
+    openToTrade: true,
     state: 'qld',
   }),
   createCardListing('card-auction', {

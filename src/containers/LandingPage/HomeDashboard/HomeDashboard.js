@@ -3,6 +3,7 @@ import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../../util/reactIntl';
 import { getAuction, isAuctionListing } from '../../../util/auction';
+import { isOpenToTrade, SALE_LISTING_TYPE, OPEN_TO_TRADE_KEY } from '../../../util/trades';
 import { formatMoney } from '../../../util/currency';
 import { types as sdkTypes } from '../../../util/sdkLoader';
 import { createSlug } from '../../../util/urlHelpers';
@@ -16,8 +17,8 @@ import css from './HomeDashboard.module.css';
 const { Money } = sdkTypes;
 
 const CARD_VARIANTS = [CARD_IMAGE_VARIANT, `${CARD_IMAGE_VARIANT}-2x`];
-// Cards that members can trade for: listings marked "Trade" or "Both"
-const TRADE_SEARCH = '?pub_listingType=free-listing&pub_available_for=Trade,Both';
+// Cards that members can trade for: sale cards the seller opened to trades
+const TRADE_SEARCH = `?pub_listingType=${SALE_LISTING_TYPE}&pub_${OPEN_TO_TRADE_KEY}=true`;
 
 const Icon = ({ className, children }) => (
   <svg
@@ -70,10 +71,7 @@ const getBadge = listing => {
   if (isAuctionListing(listing)) {
     return { messageId: 'HomeDashboard.badgeAuction', className: css.badgeAuction };
   }
-  const availableFor = listing.attributes.publicData?.available_for;
-  return availableFor === 'Trade'
-    ? { messageId: 'HomeDashboard.badgeTrade', className: css.badgeTrade }
-    : availableFor === 'Both'
+  return isOpenToTrade(listing)
     ? { messageId: 'HomeDashboard.badgeBoth', className: css.badgeBoth }
     : { messageId: 'HomeDashboard.badgeSale', className: css.badgeSale };
 };

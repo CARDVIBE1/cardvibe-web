@@ -159,6 +159,26 @@ const queryTransactions = params =>
  * @param {Object} [options.params]
  * @returns {Promise<Object>} The raw SDK response
  */
+/**
+ * @param {string|UUID} transactionId
+ * @param {Object} [queryParams] e.g. { include: ['customer', 'provider', 'listing'] }
+ * @returns {Promise<Object|null>} The response body ({ data, included }), or null when not found
+ */
+const showTransaction = async (transactionId, queryParams = {}) => {
+  try {
+    const response = await getIntegrationSdk().transactions.show({
+      id: toUUID(transactionId),
+      ...queryParams,
+    });
+    return response.data;
+  } catch (e) {
+    if (e?.status === 404) {
+      return null;
+    }
+    throw e;
+  }
+};
+
 const transitionTransaction = ({ transactionId, transition, params = {} }) =>
   getIntegrationSdk().transactions.transition({ id: toUUID(transactionId), transition, params });
 
@@ -173,5 +193,6 @@ module.exports = {
   updateListing,
   closeListing,
   queryTransactions,
+  showTransaction,
   transitionTransaction,
 };

@@ -40,6 +40,7 @@ import {
   NamedLink,
   ListingCard,
   Reviews,
+  VouchSummary,
   ButtonTabNavHorizontal,
   LayoutSideNavigation,
   NamedRedirect,
@@ -242,11 +243,6 @@ export const CustomUserFields = props => {
 };
 
 export const MainContent = props => {
-  const [mounted, setMounted] = useState(false);
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
   const {
     userShowError,
     bio,
@@ -264,11 +260,6 @@ export const MainContent = props => {
   } = props;
 
   const hasListings = listings.length > 0;
-  const hasMatchMedia = typeof window !== 'undefined' && window?.matchMedia;
-  const isMobileLayout =
-    mounted && hasMatchMedia
-      ? window.matchMedia(`(max-width: ${MAX_MOBILE_SCREEN_WIDTH}px)`)?.matches
-      : true;
 
   const hasBio = !!bio;
   const bioWithLinks = richText(bio, {
@@ -318,19 +309,13 @@ export const MainContent = props => {
           </ul>
         </div>
       ) : null}
-      {hideReviews ? null : isMobileLayout ? (
-        <MobileReviews
-          reviews={reviews}
-          queryReviewsError={queryReviewsError}
-          userTypeRoles={userTypeRoles}
-        />
-      ) : (
-        <DesktopReviews
-          reviews={reviews}
-          queryReviewsError={queryReviewsError}
-          userTypeRoles={userTypeRoles}
-          intl={intl}
-        />
+      {hideReviews ? null : (
+        <div className={css.vouches}>
+          <H4 as="h2" className={css.vouchesTitle}>
+            <FormattedMessage id="ProfilePage.vouchesTitle" />
+          </H4>
+          <VouchSummary metadata={metadata} />
+        </div>
       )}
     </div>
   );

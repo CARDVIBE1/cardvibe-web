@@ -6050,7 +6050,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
 </div>
 `;
 
-exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/expire-customer-review-period 1`] = `
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/expire-customer-vouch-period 1`] = `
 <div
   class="item"
 >
@@ -6071,7 +6071,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
   </div>
   <a
     class="itemLink"
-    href="/sale/id-purchase-EXPIRE_CUSTOMER_REVIEW_PERIOD-sale"
+    href="/sale/id-purchase-EXPIRE_CUSTOMER_VOUCH_PERIOD-sale"
   >
     <div
       class="rowNotificationDot"
@@ -6104,7 +6104,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
         class="stateName stateConcluded stateNoActionNeeded"
       >
         <span>
-          InboxPage.default-purchase.reviewed.status
+          InboxPage.default-purchase.vouched.status
         </span>
       </div>
     </div>
@@ -6174,7 +6174,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
 </div>
 `;
 
-exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/expire-provider-review-period 1`] = `
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/expire-provider-vouch-period 1`] = `
 <div
   class="item"
 >
@@ -6195,7 +6195,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
   </div>
   <a
     class="itemLink"
-    href="/sale/id-purchase-EXPIRE_PROVIDER_REVIEW_PERIOD-sale"
+    href="/sale/id-purchase-EXPIRE_PROVIDER_VOUCH_PERIOD-sale"
   >
     <div
       class="rowNotificationDot"
@@ -6228,7 +6228,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
         class="stateName stateConcluded stateNoActionNeeded"
       >
         <span>
-          InboxPage.default-purchase.reviewed.status
+          InboxPage.default-purchase.vouched.status
         </span>
       </div>
     </div>
@@ -6236,7 +6236,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
 </div>
 `;
 
-exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/expire-review-period 1`] = `
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/expire-vouch-period 1`] = `
 <div
   class="item"
 >
@@ -6257,7 +6257,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
   </div>
   <a
     class="itemLink"
-    href="/sale/id-purchase-EXPIRE_REVIEW_PERIOD-sale"
+    href="/sale/id-purchase-EXPIRE_VOUCH_PERIOD-sale"
   >
     <div
       class="rowNotificationDot"
@@ -6290,7 +6290,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
         class="stateName stateConcluded stateNoActionNeeded"
       >
         <span>
-          InboxPage.default-purchase.reviewed.status
+          InboxPage.default-purchase.vouched.status
         </span>
       </div>
     </div>
@@ -6852,7 +6852,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
 </div>
 `;
 
-exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/review-1-by-customer 1`] = `
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/vouch-1-by-customer 1`] = `
 <div
   class="item"
 >
@@ -6873,7 +6873,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
   </div>
   <a
     class="itemLink"
-    href="/sale/id-purchase-REVIEW_1_BY_CUSTOMER-sale"
+    href="/sale/id-purchase-VOUCH_1_BY_CUSTOMER-sale"
   >
     <div
       class="rowNotificationDot"
@@ -6906,7 +6906,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
         class="stateName stateActionNeeded"
       >
         <span>
-          InboxPage.default-purchase.reviewed-by-customer.status
+          InboxPage.default-purchase.vouched-by-customer.status
         </span>
       </div>
     </div>
@@ -6914,7 +6914,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
 </div>
 `;
 
-exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/review-1-by-provider 1`] = `
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/vouch-1-by-provider 1`] = `
 <div
   class="item"
 >
@@ -6935,7 +6935,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
   </div>
   <a
     class="itemLink"
-    href="/sale/id-purchase-REVIEW_1_BY_PROVIDER-sale"
+    href="/sale/id-purchase-VOUCH_1_BY_PROVIDER-sale"
   >
     <div
       class="rowNotificationDot"
@@ -6968,7 +6968,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
         class="stateName stateNoActionNeeded"
       >
         <span>
-          InboxPage.default-purchase.reviewed-by-provider.status
+          InboxPage.default-purchase.vouched-by-provider.status
         </span>
       </div>
     </div>
@@ -6976,7 +6976,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
 </div>
 `;
 
-exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/review-2-by-customer 1`] = `
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/vouch-2-by-customer 1`] = `
 <div
   class="item"
 >
@@ -6997,7 +6997,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
   </div>
   <a
     class="itemLink"
-    href="/sale/id-purchase-REVIEW_2_BY_CUSTOMER-sale"
+    href="/sale/id-purchase-VOUCH_2_BY_CUSTOMER-sale"
   >
     <div
       class="rowNotificationDot"
@@ -7030,7 +7030,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
         class="stateName stateConcluded stateNoActionNeeded"
       >
         <span>
-          InboxPage.default-purchase.reviewed.status
+          InboxPage.default-purchase.vouched.status
         </span>
       </div>
     </div>
@@ -7038,7 +7038,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
 </div>
 `;
 
-exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/review-2-by-provider 1`] = `
+exports[`InboxPage InboxItem: default-purchase process with "item" check purchase: transition/vouch-2-by-provider 1`] = `
 <div
   class="item"
 >
@@ -7059,7 +7059,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
   </div>
   <a
     class="itemLink"
-    href="/sale/id-purchase-REVIEW_2_BY_PROVIDER-sale"
+    href="/sale/id-purchase-VOUCH_2_BY_PROVIDER-sale"
   >
     <div
       class="rowNotificationDot"
@@ -7092,7 +7092,7 @@ exports[`InboxPage InboxItem: default-purchase process with "item" check purchas
         class="stateName stateConcluded stateNoActionNeeded"
       >
         <span>
-          InboxPage.default-purchase.reviewed.status
+          InboxPage.default-purchase.vouched.status
         </span>
       </div>
     </div>

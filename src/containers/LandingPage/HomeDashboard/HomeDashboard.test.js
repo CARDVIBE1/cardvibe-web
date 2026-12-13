@@ -19,7 +19,7 @@ const tradeListing = createListing(
   {
     title: 'Charizard holo',
     price: new Money(8000, 'USD'),
-    publicData: { listingType: 'free-listing', available_for: 'Trade' },
+    publicData: { listingType: 'sale', open_to_trade: true },
   },
   { images: [] }
 );
@@ -65,7 +65,7 @@ describe('HomeDashboard', () => {
     );
     expect(shortcuts.getByRole('link', { name: 'HomeDashboard.trade' })).toHaveAttribute(
       'href',
-      '/s?pub_listingType=free-listing&pub_available_for=Trade,Both'
+      '/s?pub_listingType=sale&pub_open_to_trade=true'
     );
     expect(shortcuts.getByRole('link', { name: 'HomeDashboard.myCollection' })).toHaveAttribute(
       'href',
@@ -88,7 +88,7 @@ describe('HomeDashboard', () => {
 
     const tradeCard = within(screen.getByRole('link', { name: /Charizard holo/ }));
     expect(tradeCard.getByText('$80.00')).toBeInTheDocument();
-    expect(tradeCard.getByText('HomeDashboard.badgeTrade')).toBeInTheDocument();
+    expect(tradeCard.getByText('HomeDashboard.badgeBoth')).toBeInTheDocument();
 
     // An auction shows its highest bid, not the starting bid
     const auctionCard = within(screen.getByRole('link', { name: /Luka Doncic rookie/ }));

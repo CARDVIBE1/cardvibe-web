@@ -314,7 +314,7 @@ export const ListingPageComponent = props => {
               listingId={currentListing.id}
               mapsConfig={config.maps}
             />
-            <SectionReviews reviews={reviews} fetchReviewsError={fetchReviewsError} />
+            <SectionReviews author={ensuredAuthor} />
             <SectionAuthorMaybe
               title={title}
               listing={currentListing}

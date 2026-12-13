@@ -1,0 +1,218 @@
+;; CARDVIBE trade: one card for one card, no money and no shipping integration.
+;;
+;; A trade is two linked transactions on this process, one per card, so each card has its own
+;; stock hold and each direction its own "sent" step and vouch:
+;; - T1, on the wanted card: the requester is the customer, the card's owner the provider. It
+;;   carries the proposal, the negotiation and the conversation.
+;; - T2, on the offered card: the owner is the customer, the requester the provider. The server
+;;   starts it (initiate-return) when the owner accepts T1.
+;; In both, the provider posts their card and marks it sent; then the customer (who receives it)
+;; can vouch (+1) or not vouch (-1) for the provider. The server runs every privileged
+;; transition (see server/services/trades) and keeps the offer in the metadata.
+{:format :v3,
+ :transitions
+ [{:name :transition/request-trade,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions [{:name :action/privileged-update-metadata}],
+   :to :state/requested}
+  {:name :transition/request-changes,
+   :actor :actor.role/provider,
+   :privileged? true,
+   :actions [{:name :action/privileged-update-metadata}],
+   :from :state/requested,
+   :to :state/changes-requested}
+  {:name :transition/update-offer,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions [{:name :action/privileged-update-metadata}],
+   :from :state/changes-requested,
+   :to :state/requested}
+  {:name :transition/decline,
+   :actor :actor.role/provider,
+   :actions [],
+   :from :state/requested,
+   :to :state/declined}
+  {:name :transition/decline-after-changes-requested,
+   :actor :actor.role/provider,
+   :actions [],
+   :from :state/changes-requested,
+   :to :state/declined}
+  {:name :transition/withdraw,
+   :actor :actor.role/customer,
+   :actions [],
+   :from :state/requested,
+   :to :state/withdrawn}
+  {:name :transition/withdraw-after-changes-requested,
+   :actor :actor.role/customer,
+   :actions [],
+   :from :state/changes-requested,
+   :to :state/withdrawn}
+  {:name :transition/operator-decline,
+   :actor :actor.role/operator,
+   :actions [{:name :action/privileged-update-metadata}],
+   :from :state/requested,
+   :to :state/declined}
+  {:name :transition/operator-decline-after-changes-requested,
+   :actor :actor.role/operator,
+   :actions [{:name :action/privileged-update-metadata}],
+   :from :state/changes-requested,
+   :to :state/declined}
+  {:name :transition/expire-request,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/last-entered-state :state/requested]}
+     {:fn/period ["PT72H"]}]},
+   :actions [],
+   :from :state/requested,
+   :to :state/expired}
+  {:name :transition/expire-changes-requested,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/last-entered-state :state/changes-requested]}
+     {:fn/period ["PT72H"]}]},
+   :actions [],
+   :from :state/changes-requested,
+   :to :state/expired}
+  {:name :transition/accept,
+   :actor :actor.role/provider,
+   :privileged? true,
+   :actions
+   [{:name :action/create-pending-stock-reservation}
+    {:name :action/privileged-update-metadata}],
+   :from :state/requested,
+   :to :state/accepted}
+  {:name :transition/initiate-return,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions
+   [{:name :action/create-pending-stock-reservation}
+    {:name :action/privileged-update-metadata}],
+   :to :state/accepted}
+  {:name :transition/mark-sent,
+   :actor :actor.role/provider,
+   :actions [{:name :action/accept-stock-reservation}],
+   :from :state/accepted,
+   :to :state/sent}
+  {:name :transition/operator-cancel,
+   :actor :actor.role/operator,
+   :actions
+   [{:name :action/decline-stock-reservation}
+    {:name :action/privileged-update-metadata}],
+   :from :state/accepted,
+   :to :state/cancelled}
+  {:name :transition/vouch,
+   :actor :actor.role/customer,
+   :privileged? true,
+   :actions [{:name :action/privileged-update-metadata}],
+   :from :state/sent,
+   :to :state/vouched}
+  {:name :transition/expire-vouch-period,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/sent]}
+     {:fn/period ["P21D"]}]},
+   :actions [],
+   :from :state/sent,
+   :to :state/vouch-expired}],
+ :notifications
+ [{:name :notification/trade-requested,
+   :on :transition/request-trade,
+   :to :actor.role/provider,
+   :template :trade-requested}
+  {:name :notification/offer-updated,
+   :on :transition/update-offer,
+   :to :actor.role/provider,
+   :template :trade-offer-updated}
+  {:name :notification/changes-requested,
+   :on :transition/request-changes,
+   :to :actor.role/customer,
+   :template :trade-changes-requested}
+  {:name :notification/declined,
+   :on :transition/decline,
+   :to :actor.role/customer,
+   :template :trade-declined}
+  {:name :notification/declined-after-changes-requested,
+   :on :transition/decline-after-changes-requested,
+   :to :actor.role/customer,
+   :template :trade-declined}
+  {:name :notification/operator-declined,
+   :on :transition/operator-decline,
+   :to :actor.role/customer,
+   :template :trade-unavailable}
+  {:name :notification/operator-declined-after-changes-requested,
+   :on :transition/operator-decline-after-changes-requested,
+   :to :actor.role/customer,
+   :template :trade-unavailable}
+  {:name :notification/withdrawn,
+   :on :transition/withdraw,
+   :to :actor.role/provider,
+   :template :trade-withdrawn}
+  {:name :notification/withdrawn-after-changes-requested,
+   :on :transition/withdraw-after-changes-requested,
+   :to :actor.role/provider,
+   :template :trade-withdrawn}
+  {:name :notification/request-expired,
+   :on :transition/expire-request,
+   :to :actor.role/customer,
+   :template :trade-request-expired}
+  {:name :notification/changes-expired,
+   :on :transition/expire-changes-requested,
+   :to :actor.role/provider,
+   :template :trade-changes-expired}
+  {:name :notification/accepted,
+   :on :transition/accept,
+   :to :actor.role/customer,
+   :template :trade-accepted}
+  {:name :notification/send-reminder,
+   :on :transition/accept,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/accepted]}
+     {:fn/period ["P3D"]}]},
+   :to :actor.role/provider,
+   :template :trade-send-reminder}
+  {:name :notification/send-reminder-return,
+   :on :transition/initiate-return,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/accepted]}
+     {:fn/period ["P3D"]}]},
+   :to :actor.role/provider,
+   :template :trade-send-reminder}
+  {:name :notification/sent,
+   :on :transition/mark-sent,
+   :to :actor.role/customer,
+   :template :trade-card-sent}
+  {:name :notification/vouch-reminder-day-7,
+   :on :transition/mark-sent,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/sent]}
+     {:fn/period ["P7D"]}]},
+   :to :actor.role/customer,
+   :template :trade-vouch-reminder}
+  {:name :notification/vouch-reminder-day-14,
+   :on :transition/mark-sent,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/sent]}
+     {:fn/period ["P14D"]}]},
+   :to :actor.role/customer,
+   :template :trade-vouch-reminder}
+  {:name :notification/vouch-reminder-day-20,
+   :on :transition/mark-sent,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/sent]}
+     {:fn/period ["P20D"]}]},
+   :to :actor.role/customer,
+   :template :trade-vouch-reminder}
+  {:name :notification/cancelled-customer,
+   :on :transition/operator-cancel,
+   :to :actor.role/customer,
+   :template :trade-cancelled}
+  {:name :notification/cancelled-provider,
+   :on :transition/operator-cancel,
+   :to :actor.role/provider,
+   :template :trade-cancelled}]}

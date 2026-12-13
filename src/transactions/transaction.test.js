@@ -42,7 +42,7 @@ describe('transaction utils for default-purchase', () => {
   const transitionReviewed = createTxTransition({
     createdAt: new Date(Date.UTC(2017, 10, 16, 8, 12)),
     by: TX_TRANSITION_ACTOR_SYSTEM,
-    transition: transitions.EXPIRE_REVIEW_PERIOD,
+    transition: transitions.EXPIRE_VOUCH_PERIOD,
   });
 
   // transactions
@@ -68,7 +68,7 @@ describe('transaction utils for default-purchase', () => {
   });
 
   const txReviewed = createTransaction({
-    lastTransition: transitions.EXPIRE_REVIEW_PERIOD,
+    lastTransition: transitions.EXPIRE_VOUCH_PERIOD,
     customer: createUser('user1'),
     provider: createUser('user2'),
     listing: createListing('Listing'),
@@ -83,10 +83,10 @@ describe('transaction utils for default-purchase', () => {
 
   describe('tx is in correct state', () => {
     const state = process.getState(txReviewed);
-    it(`State is REVIEWED when lastTransition is ${transitions.EXPIRE_REVIEW_PERIOD}`, () => {
-      expect(state === process.states.REVIEWED).toEqual(true);
+    it(`State is VOUCHED when lastTransition is ${transitions.EXPIRE_VOUCH_PERIOD}`, () => {
+      expect(state === process.states.VOUCHED).toEqual(true);
     });
-    it(`State is REVIEWED when lastTransition is ${transitions.CONFIRM_PAYMENT}`, () => {
+    it(`State is VOUCHED when lastTransition is ${transitions.CONFIRM_PAYMENT}`, () => {
       expect(state === process.states.PURCHASED).toEqual(false);
     });
   });

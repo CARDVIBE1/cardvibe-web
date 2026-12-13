@@ -1,3 +1,7 @@
+;; CARDVIBE sale process: the template's purchase process with vouches instead of reviews.
+;; After the sale completes each member can vouch (+1) or not vouch (-1) for the other within
+;; 21 days, with reminders on days 7, 14 and 20. The server runs the vouch transitions (see
+;; server/services/vouches) and stores the answer in the transaction's metadata.
 {:format :v3,
  :transitions
  [{:name :transition/inquire,
@@ -138,54 +142,54 @@
    :actions [],
    :from :state/received,
    :to :state/completed}
-  {:name :transition/review-1-by-provider,
-   :actor :actor.role/provider,
-   :actions [{:name :action/post-review-by-provider}],
-   :from :state/completed,
-   :to :state/reviewed-by-provider}
-  {:name :transition/review-2-by-provider,
-   :actor :actor.role/provider,
-   :actions
-   [{:name :action/post-review-by-provider}
-    {:name :action/publish-reviews}],
-   :from :state/reviewed-by-customer,
-   :to :state/reviewed}
-  {:name :transition/review-1-by-customer,
+  {:name :transition/vouch-1-by-customer,
    :actor :actor.role/customer,
-   :actions [{:name :action/post-review-by-customer}],
+   :privileged? true,
+   :actions [{:name :action/privileged-update-metadata}],
    :from :state/completed,
-   :to :state/reviewed-by-customer}
-  {:name :transition/review-2-by-customer,
+   :to :state/vouched-by-customer}
+  {:name :transition/vouch-1-by-provider,
+   :actor :actor.role/provider,
+   :privileged? true,
+   :actions [{:name :action/privileged-update-metadata}],
+   :from :state/completed,
+   :to :state/vouched-by-provider}
+  {:name :transition/vouch-2-by-customer,
    :actor :actor.role/customer,
-   :actions
-   [{:name :action/post-review-by-customer}
-    {:name :action/publish-reviews}],
-   :from :state/reviewed-by-provider,
-   :to :state/reviewed}
-  {:name :transition/expire-review-period,
+   :privileged? true,
+   :actions [{:name :action/privileged-update-metadata}],
+   :from :state/vouched-by-provider,
+   :to :state/vouched}
+  {:name :transition/vouch-2-by-provider,
+   :actor :actor.role/provider,
+   :privileged? true,
+   :actions [{:name :action/privileged-update-metadata}],
+   :from :state/vouched-by-customer,
+   :to :state/vouched}
+  {:name :transition/expire-vouch-period,
    :at
    {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/received]}
-     {:fn/period ["P7D"]}]},
+    [{:fn/timepoint [:time/first-entered-state :state/completed]}
+     {:fn/period ["P21D"]}]},
    :actions [],
    :from :state/completed,
-   :to :state/reviewed}
-  {:name :transition/expire-provider-review-period,
+   :to :state/vouched}
+  {:name :transition/expire-provider-vouch-period,
    :at
    {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/received]}
-     {:fn/period ["P7D"]}]},
-   :actions [{:name :action/publish-reviews}],
-   :from :state/reviewed-by-customer,
-   :to :state/reviewed}
-  {:name :transition/expire-customer-review-period,
+    [{:fn/timepoint [:time/first-entered-state :state/completed]}
+     {:fn/period ["P21D"]}]},
+   :actions [],
+   :from :state/vouched-by-customer,
+   :to :state/vouched}
+  {:name :transition/expire-customer-vouch-period,
    :at
    {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/received]}
-     {:fn/period ["P7D"]}]},
-   :actions [{:name :action/publish-reviews}],
-   :from :state/reviewed-by-provider,
-   :to :state/reviewed}],
+    [{:fn/timepoint [:time/first-entered-state :state/completed]}
+     {:fn/period ["P21D"]}]},
+   :actions [],
+   :from :state/vouched-by-provider,
+   :to :state/vouched}],
  :notifications
  [{:name :notification/order-receipt,
    :on :transition/confirm-payment,
@@ -299,27 +303,107 @@
    :on :transition/auto-cancel-from-disputed,
    :to :actor.role/provider,
    :template :purchase-order-auto-canceled-from-disputed-provider}
-  {:name :notification/review-period-start-provider,
+  {:name :notification/vouch-period-start-provider,
    :on :transition/auto-complete,
    :to :actor.role/provider,
-   :template :purchase-order-review-by-provider-wanted}
-  {:name :notification/review-period-start-customer,
+   :template :vouch-wanted-provider}
+  {:name :notification/vouch-period-start-customer,
    :on :transition/auto-complete,
    :to :actor.role/customer,
-   :template :purchase-order-review-by-customer-wanted}
-  {:name :notification/review-by-provider-first,
-   :on :transition/review-1-by-provider,
+   :template :vouch-wanted-customer}
+  {:name :notification/vouch-reminder-customer-day-7,
+   :on :transition/auto-complete,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/completed]}
+     {:fn/period ["P7D"]}]},
    :to :actor.role/customer,
-   :template :purchase-review-by-other-party-unpublished}
-  {:name :notification/review-by-customer-first,
-   :on :transition/review-1-by-customer,
-   :to :actor.role/provider,
-   :template :purchase-review-by-other-party-unpublished}
-  {:name :notification/review-by-provider-second,
-   :on :transition/review-2-by-provider,
+   :template :vouch-reminder-customer}
+  {:name :notification/vouch-reminder-customer-day-14,
+   :on :transition/auto-complete,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/completed]}
+     {:fn/period ["P14D"]}]},
    :to :actor.role/customer,
-   :template :purchase-review-by-other-party-published}
-  {:name :notification/review-by-customer-second,
-   :on :transition/review-2-by-customer,
+   :template :vouch-reminder-customer}
+  {:name :notification/vouch-reminder-customer-day-20,
+   :on :transition/auto-complete,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/completed]}
+     {:fn/period ["P20D"]}]},
+   :to :actor.role/customer,
+   :template :vouch-reminder-customer}
+  {:name :notification/vouch-reminder-provider-day-7,
+   :on :transition/auto-complete,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/completed]}
+     {:fn/period ["P7D"]}]},
    :to :actor.role/provider,
-   :template :purchase-review-by-other-party-published}]}
+   :template :vouch-reminder-provider}
+  {:name :notification/vouch-reminder-provider-day-14,
+   :on :transition/auto-complete,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/completed]}
+     {:fn/period ["P14D"]}]},
+   :to :actor.role/provider,
+   :template :vouch-reminder-provider}
+  {:name :notification/vouch-reminder-provider-day-20,
+   :on :transition/auto-complete,
+   :at
+   {:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/completed]}
+     {:fn/period ["P20D"]}]},
+   :to :actor.role/provider,
+   :template :vouch-reminder-provider}
+  {:name :notification/vouch-reminder-provider-after-customer-day-7,
+   :on :transition/vouch-1-by-customer,
+   :at
+   {:fn/ignore-if-past [{:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/completed]}
+     {:fn/period ["P7D"]}]}]},
+   :to :actor.role/provider,
+   :template :vouch-reminder-provider}
+  {:name :notification/vouch-reminder-provider-after-customer-day-14,
+   :on :transition/vouch-1-by-customer,
+   :at
+   {:fn/ignore-if-past [{:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/completed]}
+     {:fn/period ["P14D"]}]}]},
+   :to :actor.role/provider,
+   :template :vouch-reminder-provider}
+  {:name :notification/vouch-reminder-provider-after-customer-day-20,
+   :on :transition/vouch-1-by-customer,
+   :at
+   {:fn/ignore-if-past [{:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/completed]}
+     {:fn/period ["P20D"]}]}]},
+   :to :actor.role/provider,
+   :template :vouch-reminder-provider}
+  {:name :notification/vouch-reminder-customer-after-provider-day-7,
+   :on :transition/vouch-1-by-provider,
+   :at
+   {:fn/ignore-if-past [{:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/completed]}
+     {:fn/period ["P7D"]}]}]},
+   :to :actor.role/customer,
+   :template :vouch-reminder-customer}
+  {:name :notification/vouch-reminder-customer-after-provider-day-14,
+   :on :transition/vouch-1-by-provider,
+   :at
+   {:fn/ignore-if-past [{:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/completed]}
+     {:fn/period ["P14D"]}]}]},
+   :to :actor.role/customer,
+   :template :vouch-reminder-customer}
+  {:name :notification/vouch-reminder-customer-after-provider-day-20,
+   :on :transition/vouch-1-by-provider,
+   :at
+   {:fn/ignore-if-past [{:fn/plus
+    [{:fn/timepoint [:time/first-entered-state :state/completed]}
+     {:fn/period ["P20D"]}]}]},
+   :to :actor.role/customer,
+   :template :vouch-reminder-customer}]}

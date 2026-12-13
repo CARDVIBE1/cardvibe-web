@@ -6,6 +6,7 @@ import {
   NEGOTIATION_PROCESS_NAME,
   DOWNLOAD_PROCESS_NAME,
   AUCTION_PROCESS_NAME,
+  TRADE_PROCESS_NAME,
   resolveLatestProcessName,
 } from '../../transactions/transaction';
 import { getStateDataForBookingProcess } from './TransactionPage.stateDataBooking.js';
@@ -14,6 +15,7 @@ import { getStateDataForPurchaseProcess } from './TransactionPage.stateDataPurch
 import { getStateDataForNegotiationProcess } from './TransactionPage.stateDataNegotiation.js';
 import { getStateDataForDownloadProcess } from './TransactionPage.stateDataDownload.js';
 import { getStateDataForAuctionProcess } from './TransactionPage.stateDataAuction.js';
+import { getStateDataForTradeProcess } from './TransactionPage.stateDataTrade.js';
 
 const errorShape = shape({
   type: oneOf(['error']).isRequired,
@@ -99,9 +101,9 @@ export const getStateData = (params, process) => {
     transitionInProgress,
     transitionError,
     onTransition,
-    sendReviewInProgress,
-    sendReviewError,
-    onOpenReviewModal,
+    sendVouchInProgress,
+    sendVouchError,
+    onVouch,
     //onOpenRequestChangesModal,
     //onOpenMakeCounterOfferModal,
     //onCheckoutRedirect,
@@ -128,17 +130,23 @@ export const getStateData = (params, process) => {
     );
   };
 
-  const getLeaveReviewProps = getActionButtonPropsMaybe({
-    processName,
-    transitionName: 'leaveReview',
-    transactionRole,
-    intl,
-    inProgress: sendReviewInProgress,
-    transitionError: sendReviewError,
-    onAction: onOpenReviewModal,
-    actionButtonTranslationId: 'TransactionPage.leaveReview.actionButton',
-    actionButtonTranslationErrorId: 'TransactionPage.leaveReview.actionError',
-  });
+  // CardVibe: Vouch (+1) and Not vouch (-1) replace the template's review button.
+  // Spread into the state data: { primaryButtonProps, secondaryButtonProps }.
+  const vouchButtonProps = {
+    primaryButtonProps: {
+      inProgress: sendVouchInProgress,
+      error: sendVouchError,
+      onAction: () => onVouch('vouch'),
+      buttonText: intl.formatMessage({ id: 'TransactionPage.CardVibe.vouchButton' }),
+      errorText: intl.formatMessage({ id: 'TransactionPage.CardVibe.vouchError' }),
+    },
+    secondaryButtonProps: {
+      inProgress: false,
+      disabled: sendVouchInProgress,
+      onAction: () => onVouch('not-vouch'),
+      buttonText: intl.formatMessage({ id: 'TransactionPage.CardVibe.notVouchButton' }),
+    },
+  };
 
   const processInfo = () => {
     const { getState, states, transitions } = process;
@@ -150,7 +158,7 @@ export const getStateData = (params, process) => {
       transitions,
       isCustomer,
       actionButtonProps: getActionButtonProps,
-      leaveReviewProps: getLeaveReviewProps,
+      vouchButtonProps,
     };
   };
 
@@ -166,6 +174,8 @@ export const getStateData = (params, process) => {
     return getStateDataForNegotiationProcess(params, processInfo());
   } else if (processName === AUCTION_PROCESS_NAME) {
     return getStateDataForAuctionProcess(params, processInfo());
+  } else if (processName === TRADE_PROCESS_NAME) {
+    return getStateDataForTradeProcess(params, processInfo());
   } else {
     return {};
   }

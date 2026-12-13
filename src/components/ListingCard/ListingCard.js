@@ -25,6 +25,7 @@ import {
 } from '../../components';
 
 import { getListingCardTranslations } from './ListingCard.helpers';
+import { isOpenToTrade, SALE_LISTING_TYPE } from '../../util/trades';
 
 import css from './ListingCard.module.css';
 
@@ -69,13 +70,12 @@ const getOfferBadge = (listing, isAuction) => {
   if (isAuction) {
     return { messageId: 'ListingCard.badgeAuction', className: css.badgeAuction };
   }
-  const availableFor = listing?.attributes?.publicData?.available_for;
-  return availableFor === 'Sale'
-    ? { messageId: 'ListingCard.badgeSale', className: css.badgeSale }
-    : availableFor === 'Trade'
-    ? { messageId: 'ListingCard.badgeTrade', className: css.badgeTrade }
-    : availableFor === 'Both'
+  // Sale cards: "Sale or Trade" when the seller opened the card to trades
+  const listingType = listing?.attributes?.publicData?.listingType;
+  return isOpenToTrade(listing)
     ? { messageId: 'ListingCard.badgeBoth', className: css.badgeBoth }
+    : listingType === SALE_LISTING_TYPE
+    ? { messageId: 'ListingCard.badgeSale', className: css.badgeSale }
     : null;
 };
 

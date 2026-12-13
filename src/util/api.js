@@ -181,3 +181,37 @@ export const createMembershipBillingPortal = body => {
 export const placeAuctionBid = body => {
   return post('/api/auctions/bid', body);
 };
+
+// CardVibe vouches: { transactionId, value: 'vouch' | 'not-vouch' }. The server makes the vouch
+// transition and refreshes the other member's vouch count (server/api/vouches/vouch.js).
+export const vouchTransaction = body => {
+  return post('/api/vouches', body);
+};
+
+// CardVibe trades (server/api/trades). Errors carry a `code`, see server/services/trades/errors.js.
+// Propose a trade: { listingId, offeredListingId, message }. Answers { transactionId }.
+export const requestTrade = ({ listingId, offeredListingId, message }) => {
+  return post('/api/trades', { listingId, offeredListingId, message });
+};
+
+// Owner asks for a different card, optionally one of the proposer's: { transactionId, requestedListingId }
+export const requestTradeChanges = ({ transactionId, requestedListingId }) => {
+  return post(`/api/trades/${transactionId}/request-changes`, {
+    requestedListingId: requestedListingId || null,
+  });
+};
+
+// Proposer offers another card after a change request: { transactionId, offeredListingId }
+export const updateTradeOffer = ({ transactionId, offeredListingId }) => {
+  return post(`/api/trades/${transactionId}/offer`, { offeredListingId });
+};
+
+// Owner accepts: both cards are held. { transactionId }
+export const acceptTrade = ({ transactionId }) => {
+  return post(`/api/trades/${transactionId}/accept`, {});
+};
+
+// Either member cancels an accepted trade after 7 days if a card wasn't sent. { transactionId }
+export const cancelTrade = ({ transactionId }) => {
+  return post(`/api/trades/${transactionId}/cancel`, {});
+};

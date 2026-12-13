@@ -44,7 +44,7 @@ export const getStateDataForAuctionProcess = (txInfo, processInfo) => {
     states,
     transitions,
     actionButtonProps,
-    leaveReviewProps,
+    vouchButtonProps,
   } = processInfo;
 
   return new ConditionalResolver([processState, transactionRole])
@@ -127,33 +127,30 @@ export const getStateDataForAuctionProcess = (txInfo, processInfo) => {
         processName,
         processState,
         showDetailCardHeadings: true,
-        showReviewAsFirstLink: true,
         showActionButtons: true,
-        primaryButtonProps: leaveReviewProps,
+        ...vouchButtonProps,
       };
     })
-    .cond([states.REVIEWED_BY_PROVIDER, CUSTOMER], () => {
+    .cond([states.VOUCHED_BY_PROVIDER, CUSTOMER], () => {
       return {
         processName,
         processState,
         showDetailCardHeadings: true,
-        showReviewAsSecondLink: true,
         showActionButtons: true,
-        primaryButtonProps: leaveReviewProps,
+        ...vouchButtonProps,
       };
     })
-    .cond([states.REVIEWED_BY_CUSTOMER, PROVIDER], () => {
+    .cond([states.VOUCHED_BY_CUSTOMER, PROVIDER], () => {
       return {
         processName,
         processState,
         showDetailCardHeadings: true,
-        showReviewAsSecondLink: true,
         showActionButtons: true,
-        primaryButtonProps: leaveReviewProps,
+        ...vouchButtonProps,
       };
     })
-    .cond([states.REVIEWED, _], () => {
-      return { processName, processState, showDetailCardHeadings: true, showReviews: true };
+    .cond([states.VOUCHED, _], () => {
+      return { processName, processState, showDetailCardHeadings: true };
     })
     .default(() => {
       // Bids that are placed or didn't win, payment pending or expired, canceled and disputed

@@ -56,27 +56,27 @@ describe('CardSidebarFilters', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'CardSearchFilters.forSale' }));
     expect(onUpdateFilters).toHaveBeenLastCalledWith({
-      pub_listingType: 'free-listing',
-      pub_available_for: 'Sale,Both',
+      pub_listingType: 'sale',
+      pub_open_to_trade: null,
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'CardSearchFilters.forTrade' }));
     expect(onUpdateFilters).toHaveBeenLastCalledWith({
-      pub_listingType: 'free-listing',
-      pub_available_for: 'Trade,Both',
+      pub_listingType: 'sale',
+      pub_open_to_trade: 'true',
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'CardSearchFilters.auctions' }));
     expect(onUpdateFilters).toHaveBeenLastCalledWith({
       pub_listingType: 'auction',
-      pub_available_for: null,
+      pub_open_to_trade: null,
     });
   });
 
   it('marks the chosen listing type and clears it', () => {
     const onUpdateFilters = renderSidebar({
-      pub_listingType: 'free-listing',
-      pub_available_for: 'Trade,Both',
+      pub_listingType: 'sale',
+      pub_open_to_trade: 'true',
     });
 
     expect(screen.getByRole('button', { name: 'CardSearchFilters.forTrade' })).toHaveAttribute(
@@ -91,7 +91,7 @@ describe('CardSidebarFilters', () => {
     fireEvent.click(screen.getByRole('button', { name: 'FilterPlain.clear' }));
     expect(onUpdateFilters).toHaveBeenCalledWith({
       pub_listingType: null,
-      pub_available_for: null,
+      pub_open_to_trade: null,
     });
   });
 
@@ -133,9 +133,8 @@ describe('when the page path fixes the listing type', () => {
 });
 
 describe('isReplacedInSidebar', () => {
-  it('replaces the listing type and "Available for" filters only', () => {
+  it('replaces the listing type filter only', () => {
     expect(isReplacedInSidebar({ key: 'listingType', schemaType: 'listingType' })).toBe(true);
-    expect(isReplacedInSidebar({ key: 'available_for', schemaType: 'enum' })).toBe(true);
     expect(isReplacedInSidebar({ key: 'categoryLevel', schemaType: 'category' })).toBe(false);
     expect(isReplacedInSidebar({ key: 'condition', schemaType: 'enum' })).toBe(false);
   });
@@ -198,7 +197,7 @@ describe('CardSearchBar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'CardSearchFilters.auctions' }));
     expect(onUpdateFilters).toHaveBeenCalledWith({
       pub_listingType: 'auction',
-      pub_available_for: null,
+      pub_open_to_trade: null,
     });
   });
 });

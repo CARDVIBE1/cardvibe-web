@@ -334,3 +334,12 @@
     margin-bottom: 24px;
   }
 }
+
+/* CardVibe: vouches in place of reviews */
+.vouches {
+  margin-top: 40px;
+}
+
+.vouchesTitle {
+  margin: 0 0 12px 0;
+}

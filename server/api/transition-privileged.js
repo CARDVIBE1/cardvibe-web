@@ -11,6 +11,7 @@ const {
   throwErrorIfNegotiationOfferHasInvalidHistory,
 } = require('../api-util/negotiation');
 const { sanitizePushPaymentBodyParams } = require('../api-util/pushPaymentMethodValidation');
+const { serverOnlyTransitionError } = require('../api-util/serverOnlyTransitions');
 const { auctionPaymentLineItems, isAuctionTransaction } = require('../services/auction');
 const {
   createCookieTokenStore,
@@ -125,6 +126,19 @@ module.exports = (req, res) => {
     bodyParams = sanitizePushPaymentBodyParams(incomingBodyParams);
   } catch (e) {
     return handleError(res, e, { skipErrorLogging: true });
+  }
+  if (!bodyParams?.id || !bodyParams?.transition) {
+    const message = 'Missing transaction id or transition.';
+    return handleError(
+      res,
+      Object.assign(new Error(message), { status: 400, statusText: message, data: {} }),
+      { skipErrorLogging: true }
+    );
+  }
+  // Vouches and trades go through /api/vouches and /api/trades, which check them
+  const refused = serverOnlyTransitionError(bodyParams);
+  if (refused) {
+    return handleError(res, refused, { skipErrorLogging: true });
   }
 
   // Share one cookie token store so a refresh during transactions.show is reused for exchangeToken.

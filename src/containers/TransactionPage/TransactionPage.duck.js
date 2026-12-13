@@ -10,8 +10,8 @@ import {
   monthIdString,
   stringifyDateToISO8601,
 } from '../../util/dates';
-import { isTransactionsTransitionInvalidTransition, storableError } from '../../util/errors';
-import { transactionLineItems, transitionPrivileged } from '../../util/api';
+import { storableError } from '../../util/errors';
+import { transactionLineItems, transitionPrivileged, vouchTransaction } from '../../util/api';
 import * as log from '../../util/log';
 import {
   updatedEntities,
@@ -32,7 +32,6 @@ import { fetchCurrentUserNotifications } from '../../ducks/user.duck';
 const { UUID } = sdkTypes;
 
 const MESSAGES_PAGE_SIZE = 100;
-const REVIEW_TX_INCLUDES = ['reviews', 'reviews.author', 'reviews.subject'];
 const MINUTE_IN_MS = 1000 * 60;
 const POLL_MAX_ATTEMPTS = 30;
 const POLL_INTERVAL_MS = 1000;
@@ -708,62 +707,32 @@ export const sendMessage = (txId, message, config, fileIds = null) => dispatch =
   return dispatch(sendMessageThunk({ txId, message, config, fileIds }));
 };
 
-////////////////
-// sendReview //
-////////////////
-const sendReviewPayloadCreator = (
-  { tx, transitionOptionsInfo, params, config },
-  { dispatch, rejectWithValue, extra: sdk }
-) => {
-  const { reviewAsFirst, reviewAsSecond, hasOtherPartyReviewedFirst } = transitionOptionsInfo;
-  const include = REVIEW_TX_INCLUDES;
-
-  const sendReviewAsSecond = () => {
-    return sdk.transactions
-      .transition(
-        { id: tx?.id, transition: reviewAsSecond, params },
-        { expand: true, include, ...getImageVariants(config.layout.listingImage) }
-      )
-      .then(response => {
-        dispatch(addMarketplaceEntities(response));
-        return response;
-      })
-      .catch(e => {
-        return rejectWithValue(storableError(e));
-      });
-  };
-
-  const sendReviewAsFirst = () => {
-    return sdk.transactions
-      .transition(
-        { id: tx?.id, transition: reviewAsFirst, params },
-        { expand: true, include, ...getImageVariants(config.layout.listingImage) }
-      )
-      .then(response => {
-        dispatch(addMarketplaceEntities(response));
-        return response;
-      })
-      .catch(e => {
-        // If transaction transition is invalid, lets try another endpoint.
-        if (isTransactionsTransitionInvalidTransition(e)) {
-          return sendReviewAsSecond();
-        } else {
-          return rejectWithValue(storableError(e));
-        }
-      });
-  };
-
-  return hasOtherPartyReviewedFirst ? sendReviewAsSecond() : sendReviewAsFirst();
+///////////////
+// sendVouch //
+///////////////
+// CardVibe vouches replace reviews: the server makes the vouch transition (it is privileged) and
+// updates the other member's vouch count. Then the transaction is fetched again.
+const sendVouchPayloadCreator = ({ tx, value }, { dispatch, rejectWithValue, extra: sdk }) => {
+  return vouchTransaction({ transactionId: tx?.id?.uuid, value })
+    .then(() => sdk.transactions.show({ id: tx.id }, { expand: true }))
+    .then(response => {
+      dispatch(addMarketplaceEntities(response));
+      dispatch(fetchCurrentUserNotifications());
+      return response;
+    })
+    .catch(e => rejectWithValue(storableError(e)));
 };
 
-export const sendReviewThunk = createAsyncThunk(
-  'TransactionPage/sendReview',
-  sendReviewPayloadCreator
+export const sendVouchThunk = createAsyncThunk(
+  'TransactionPage/sendVouch',
+  sendVouchPayloadCreator,
+  {
+    condition: (_, { getState }) => !getState().TransactionPage.sendVouchInProgress,
+  }
 );
 
-// Backward compatible wrapper for sendReview
-export const sendReview = (tx, transitionOptionsInfo, params, config) => dispatch => {
-  return dispatch(sendReviewThunk({ tx, transitionOptionsInfo, params, config }));
+export const sendVouch = (tx, value) => dispatch => {
+  return dispatch(sendVouchThunk({ tx, value }));
 };
 
 //////////////////////
@@ -834,8 +803,8 @@ const initialState = {
   savePaymentMethodFailed: false,
   sendMessageInProgress: false,
   sendMessageError: null,
-  sendReviewInProgress: false,
-  sendReviewError: null,
+  sendVouchInProgress: false,
+  sendVouchError: null,
   monthlyTimeSlots: {
     // '2022-03': {
     //   timeSlots: [],
@@ -1002,17 +971,17 @@ const transactionPageSlice = createSlice({
         state.sendMessageInProgress = false;
         state.sendMessageError = action.payload;
       })
-      // sendReview cases
-      .addCase(sendReviewThunk.pending, state => {
-        state.sendReviewInProgress = true;
-        state.sendReviewError = null;
+      // sendVouch cases
+      .addCase(sendVouchThunk.pending, state => {
+        state.sendVouchInProgress = true;
+        state.sendVouchError = null;
       })
-      .addCase(sendReviewThunk.fulfilled, state => {
-        state.sendReviewInProgress = false;
+      .addCase(sendVouchThunk.fulfilled, state => {
+        state.sendVouchInProgress = false;
       })
-      .addCase(sendReviewThunk.rejected, (state, action) => {
-        state.sendReviewInProgress = false;
-        state.sendReviewError = action.payload;
+      .addCase(sendVouchThunk.rejected, (state, action) => {
+        state.sendVouchInProgress = false;
+        state.sendVouchError = action.payload;
       })
       // fetchLineItems cases
       .addCase(fetchLineItemsThunk.pending, state => {

@@ -36,7 +36,11 @@ const inboxPageSlice = createSlice({
         state.fetchOrdersOrSalesError = null;
       })
       .addCase(loadDataThunk.fulfilled, (state, action) => {
-        const transactions = action.payload.data.data;
+        // CardVibe: a trade's second transaction (T2, on the offered card) opens the trade (T1),
+        // so the inbox lists each trade once
+        const transactions = action.payload.data.data.filter(
+          tx => !tx.attributes.metadata?.tradeTransactionId
+        );
         state.fetchInProgress = false;
         state.transactionRefs = entityRefs(transactions);
         state.pagination = action.payload.data.meta;
@@ -100,6 +104,7 @@ const loadDataPayloadCreator = ({ params, search }, { dispatch, rejectWithValue,
       'payinTotal',
       'payoutTotal',
       'lineItems',
+      'metadata',
     ],
     'fields.listing': [
       'title',

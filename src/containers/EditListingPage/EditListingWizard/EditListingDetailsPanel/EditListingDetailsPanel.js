@@ -23,6 +23,8 @@ import { H3, ListingLink } from '../../../../components';
 // Import modules from this directory
 import ErrorMessage from './ErrorMessage';
 import EditListingDetailsForm from './EditListingDetailsForm';
+import { SALE_LISTING_TYPE, OPEN_TO_TRADE_KEY } from '../../../../util/trades';
+
 import css from './EditListingDetailsPanel.module.css';
 
 /**
@@ -269,6 +271,8 @@ const getInitialValues = (
       nestedCategories,
       listingFields
     ),
+    // CardVibe: sale cards the seller opened to trades
+    [OPEN_TO_TRADE_KEY]: publicData?.[OPEN_TO_TRADE_KEY] === true ? ['true'] : [],
   };
 };
 
@@ -425,6 +429,11 @@ const EditListingDetailsPanel = props => {
                 unitType,
                 ...cleanedNestedCategories,
                 ...publicListingFields,
+                // Only sale cards can be open to trades; null removes it from other types
+                [OPEN_TO_TRADE_KEY]:
+                  listingType === SALE_LISTING_TYPE
+                    ? (rest[OPEN_TO_TRADE_KEY] || []).includes('true')
+                    : null,
               },
               privateData: privateListingFields,
               ...setNoAvailabilityForUnbookableListings(transactionProcessAlias),

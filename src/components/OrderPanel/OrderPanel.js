@@ -44,6 +44,8 @@ import { ModalInMobile, PrimaryButton, AvatarSmall, H1, H2 } from '../../compone
 import PriceVariantPicker from './PriceVariantPicker/PriceVariantPicker';
 import SubmitFinePrint from './SubmitFinePrint/SubmitFinePrint';
 
+import { isOpenToTrade } from '../../util/trades';
+
 import css from './OrderPanel.module.css';
 
 const AuctionPanel = loadable(() =>
@@ -64,6 +66,9 @@ const InquiryWithoutPaymentForm = loadable(() =>
   import(
     /* webpackChunkName: "InquiryWithoutPaymentForm" */ './InquiryWithoutPaymentForm/InquiryWithoutPaymentForm'
   )
+);
+const TradeRequestForm = loadable(() =>
+  import(/* webpackChunkName: "TradeRequestForm" */ './TradeRequestForm/TradeRequestForm')
 );
 const ProductOrderForm = loadable(() =>
   import(/* webpackChunkName: "ProductOrderForm" */ './ProductOrderForm/ProductOrderForm')
@@ -400,6 +405,8 @@ const OrderPanel = props => {
     mounted && shouldHavePurchase && !isClosed && typeof currentStock === 'number';
 
   const showDownloadForm = mounted && !isClosed && isDownload;
+  // CardVibe: a sale card the seller opened to trades can also be traded for one of the member's
+  const showTradeRequestForm = showProductOrderForm && isOpenToTrade(listing);
   // Auctions show their bids even after they have ended and the listing is closed
   const showAuctionPanel = mounted && isAuction;
   const isAuctionLive = showAuctionPanel && getAuction(listing).phase === AUCTION_PHASE_LIVE;
@@ -635,6 +642,13 @@ const OrderPanel = props => {
             <FormattedMessage id="OrderPanel.unknownTransactionProcess" />
           </p>
         ) : null}
+        {showTradeRequestForm ? (
+          <TradeRequestForm
+            listing={listing}
+            isOwnListing={isOwnListing}
+            currentStock={currentStock}
+          />
+        ) : null}
       </ModalInMobile>
       <div className={css.openOrderForm}>
         {isAuction ? (
@@ -680,6 +694,8 @@ const OrderPanel = props => {
               <FormattedMessage id="OrderPanel.ctaButtonMessageBooking" />
             ) : isOutOfStock ? (
               <FormattedMessage id="OrderPanel.ctaButtonMessageNoStock" />
+            ) : isPurchase && isOpenToTrade(listing) ? (
+              <FormattedMessage id="OrderPanel.ctaButtonMessagePurchaseOrTrade" />
             ) : isPurchase ? (
               <FormattedMessage id="OrderPanel.ctaButtonMessagePurchase" />
             ) : showNegotiationForm ? (

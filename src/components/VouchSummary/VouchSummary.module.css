@@ -1,0 +1,25 @@
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px;
+  margin: 0;
+  color: var(--colorGrey700);
+}
+
+.count {
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--colorGrey900);
+}
+
+.separator {
+  color: var(--colorGrey400);
+}
+
+.percent {
+  color: var(--marketplaceColor);
+}
+
+.notVouches {
+  color: var(--colorGrey600);
+}

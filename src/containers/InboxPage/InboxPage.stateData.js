@@ -6,6 +6,7 @@ import {
   NEGOTIATION_PROCESS_NAME,
   DOWNLOAD_PROCESS_NAME,
   AUCTION_PROCESS_NAME,
+  TRADE_PROCESS_NAME,
   resolveLatestProcessName,
   getProcess,
 } from '../../transactions/transaction';
@@ -16,6 +17,7 @@ import { getStateDataForPurchaseProcess } from './InboxPage.stateDataPurchase.js
 import { getStateDataForNegotiationProcess } from './InboxPage.stateDataNegotiation.js';
 import { getStateDataForDownloadProcess } from './InboxPage.stateDataDownload.js';
 import { getStateDataForAuctionProcess } from './InboxPage.stateDataAuction.js';
+import { getStateDataForTradeProcess } from './InboxPage.stateDataTrade.js';
 
 export const stateDataShape = shape({
   processName: string.isRequired,
@@ -53,6 +55,8 @@ export const getStateData = params => {
     return getStateDataForNegotiationProcess(params, processInfo());
   } else if (processName === AUCTION_PROCESS_NAME) {
     return getStateDataForAuctionProcess(params, processInfo());
+  } else if (processName === TRADE_PROCESS_NAME) {
+    return getStateDataForTradeProcess(params, processInfo());
   } else {
     return {};
   }

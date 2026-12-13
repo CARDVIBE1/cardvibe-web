@@ -309,7 +309,7 @@ const getSearchParams = config => {
       'metadata.auctionBidCount',
       'metadata.auctionEndsAt',
       'publicData.player',
-      'publicData.available_for',
+      'publicData.open_to_trade',
       'publicData.state',
     ],
     'fields.user': ['profile.displayName', 'profile.abbreviatedName'],

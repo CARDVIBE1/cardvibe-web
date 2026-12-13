@@ -35,7 +35,9 @@ import {
   isInquiryProcess,
   DOWNLOAD_PROCESS_NAME,
   isDownloadProcess,
+  isTradeProcess,
 } from '../../transactions/transaction';
+import { tradeIdOfReturn } from '../../util/trades';
 
 import { getMarketplaceEntities } from '../../ducks/marketplaceData.duck';
 import { isScrollingDisabled, manageDisableScrolling } from '../../ducks/ui.duck';
@@ -68,8 +70,8 @@ import TransactionFields from './TransactionFields/TransactionFields.js';
 import ActivityFeed from './ActivityFeed/ActivityFeed';
 import FileAttachments from './FileAttachments/FileAttachments';
 import DisputeModal from './DisputeModal/DisputeModal';
+import TradeSection from './TradeSection/TradeSection';
 import ReportModal from './ReportModal/ReportModal';
-import ReviewModal from './ReviewModal/ReviewModal';
 import RequestChangesModal from './RequestChangesModal/RequestChangesModal';
 import MakeCounterOfferModal from './MakeCounterOfferModal/MakeCounterOfferModal';
 import SendMessageForm from './SendMessageForm/SendMessageForm';
@@ -78,7 +80,7 @@ import TransactionPanel from './TransactionPanel/TransactionPanel';
 import {
   makeTransition,
   sendMessage,
-  sendReview,
+  sendVouch,
   fetchMoreMessages,
   fetchTimeSlots,
   fetchTransactionLineItems,
@@ -305,15 +307,15 @@ const useUploadNavigationBlock = (isBlockNavigation, history, message) => {
  * @param {Array<propTypes.lineItem>} props.lineItems - The line items
  * @param {propTypes.error} props.fetchLineItemsError - The fetch line items error
  * @param {boolean} props.fetchLineItemsInProgress - Whether the fetch line items is in progress
- * @param {boolean} props.sendReviewInProgress - Whether the send review is in progress
- * @param {boolean} props.sendReviewError - The send review error
+ * @param {boolean} props.sendVouchInProgress - Whether a vouch is being sent
+ * @param {boolean} props.sendVouchError - The vouch error
  * @param {boolean} props.scrollingDisabled - Whether the scrolling is disabled
  * @param {Function} props.callSetInitialValues - The call set initial values function
  * @param {Function} props.onInitializeCardPaymentData - The on initialize card payment data function
  * @param {Function} props.onFetchTransactionLineItems - The on fetch transaction line items function
  * @param {Function} props.onManageDisableScrolling - The on manage disable scrolling function
  * @param {Function} props.onSendMessage - The on send message function
- * @param {Function} props.onSendReview - The on send review function
+ * @param {Function} props.onSendVouch - Sends a vouch: (tx, 'vouch' | 'not-vouch')
  * @param {Function} props.onShowMoreMessages - The on show more messages function
  * @param {Function} props.onTransition - The on transition function
  * @param {Function} props.onFetchTimeSlots - The on fetch time slots function
@@ -325,8 +327,6 @@ export const TransactionPageComponent = props => {
   const [disputeSubmitted, setDisputeSubmitted] = useState(false);
   const [reportSubmitted, setReportSubmitted] = useState(false);
   const [isReportModalOpen, setReportModalOpen] = useState(false);
-  const [isReviewModalOpen, setReviewModalOpen] = useState(false);
-  const [reviewSubmitted, setReviewSubmitted] = useState(false);
   const [isRequestChangesModalOpen, setRequestChangesModalOpen] = useState(false);
   const [changeRequestSubmitted, setChangeRequestSubmitted] = useState(false);
   const [isMakeCounterOfferModalOpen, setMakeCounterOfferModalOpen] = useState(false);
@@ -357,14 +357,14 @@ export const TransactionPageComponent = props => {
     messages,
     onManageDisableScrolling,
     onSendMessage,
-    onSendReview,
+    onSendVouch,
     onShowMoreMessages,
     params,
     scrollingDisabled,
     sendMessageError,
     sendMessageInProgress,
-    sendReviewError,
-    sendReviewInProgress,
+    sendVouchError,
+    sendVouchInProgress,
     transaction,
     transactionRole,
     transitionInProgress,
@@ -500,10 +500,11 @@ export const TransactionPageComponent = props => {
     redirectToCheckoutPageWithInitialValues(initialValues, listing);
   };
 
-  // Open review modal
-  // This is called from ActivityFeed and from action buttons
-  const onOpenReviewModal = () => {
-    setReviewModalOpen(true);
+  // CardVibe vouches replace reviews: Vouch (+1) or Not vouch (-1), no rating or text
+  const onVouch = value => {
+    onSendVouch(transaction, value).catch(() => {
+      // The error is shown under the buttons
+    });
   };
 
   // Open change request modal
@@ -516,46 +517,6 @@ export const TransactionPageComponent = props => {
   // This is called from action buttons
   const onOpenMakeCounterOfferModal = () => {
     setMakeCounterOfferModalOpen(true);
-  };
-
-  // Submit review and close the review modal
-  const onSubmitReview = values => {
-    const { reviewRating, reviewContent } = values;
-    const rating = Number.parseInt(reviewRating, 10);
-    const { states, transitions } = process;
-
-    // The download process only supports a single customer-side review transition.
-    // Bidirectional review transitions (REVIEW_1/REVIEW_2) don't exist in that process.
-    const transitionOptions = isDownloadProcess(processName)
-      ? {
-          reviewAsFirst: transitions.REVIEW,
-          hasOtherPartyReviewedFirst: false,
-        }
-      : transactionRole === CUSTOMER
-      ? {
-          reviewAsFirst: transitions.REVIEW_1_BY_CUSTOMER,
-          reviewAsSecond: transitions.REVIEW_2_BY_CUSTOMER,
-          hasOtherPartyReviewedFirst: process
-            .getTransitionsToStates([states.REVIEWED_BY_PROVIDER])
-            .includes(transaction.attributes.lastTransition),
-        }
-      : {
-          reviewAsFirst: transitions.REVIEW_1_BY_PROVIDER,
-          reviewAsSecond: transitions.REVIEW_2_BY_PROVIDER,
-          hasOtherPartyReviewedFirst: process
-            .getTransitionsToStates([states.REVIEWED_BY_CUSTOMER])
-            .includes(transaction.attributes.lastTransition),
-        };
-    const params = { reviewRating: rating, reviewContent };
-
-    onSendReview(transaction, transitionOptions, params, config)
-      .then(r => {
-        setReviewModalOpen(false);
-        setReviewSubmitted(true);
-      })
-      .catch(e => {
-        // Do nothing.
-      });
   };
 
   // Open dispute modal
@@ -683,6 +644,18 @@ export const TransactionPageComponent = props => {
 
   const showListingImage = requireListingImage(foundListingTypeConfig);
 
+  // CardVibe: a trade's second transaction (T2, on the offered card) has no page of its own; open
+  // the trade (T1) instead. In T2 the roles are the other way round.
+  const returnsTradeId = transaction?.id?.uuid === params.id ? tradeIdOfReturn(transaction) : null;
+  if (returnsTradeId) {
+    return (
+      <NamedRedirect
+        name={isCustomerRole ? 'SaleDetailsPage' : 'OrderDetailsPage'}
+        params={{ id: returnsTradeId }}
+      />
+    );
+  }
+
   if (isDataAvailable && isProviderRole && !isOwnSale) {
     // If the user's user type does not have a provider role set, redirect
     // to 'orders' inbox tab. Otherwise, redirect to 'sales' tab.
@@ -741,10 +714,10 @@ export const TransactionPageComponent = props => {
           nextTransitions,
           transitionInProgress,
           transitionError,
-          sendReviewInProgress,
-          sendReviewError,
+          sendVouchInProgress,
+          sendVouchError,
           onTransition,
-          onOpenReviewModal,
+          onVouch,
           onOpenRequestChangesModal,
           onOpenMakeCounterOfferModal,
           onCheckoutRedirect: handleSubmitOrderRequest,
@@ -922,7 +895,6 @@ export const TransactionPageComponent = props => {
           hasOlderMessages={
             totalMessagePages > oldestMessagePageFetched && !fetchMessagesInProgress
           }
-          onOpenReviewModal={onOpenReviewModal}
           onShowOlderMessages={() => onShowMoreMessages(transaction.id, config)}
           fetchMessagesInProgress={fetchMessagesInProgress}
           allowFiles={allowFiles}
@@ -958,7 +930,12 @@ export const TransactionPageComponent = props => {
           }
         />
       }
-      isInquiryProcess={processName === INQUIRY_PROCESS_NAME}
+      isInquiryProcess={processName === INQUIRY_PROCESS_NAME || isTradeProcess(processName)}
+      tradeSection={
+        isTradeProcess(processName) ? (
+          <TradeSection transaction={transaction} transactionRole={transactionRole} />
+        ) : null
+      }
       config={config}
       {...orderBreakdownMaybe}
       orderPanel={
@@ -1039,19 +1016,6 @@ export const TransactionPageComponent = props => {
     >
       <LayoutSingleColumn topbar={<TopbarContainer />} footer={<FooterContainer />}>
         <div className={css.root}>{panel}</div>
-        <ReviewModal
-          id="ReviewOrderModal"
-          isOpen={isReviewModalOpen}
-          focusElementId={`${actionButtonContainer}_${ACTION_BUTTON_1_ID}`}
-          onCloseModal={() => setReviewModalOpen(false)}
-          onManageDisableScrolling={onManageDisableScrolling}
-          onSubmitReview={onSubmitReview}
-          revieweeName={otherUserDisplayName}
-          reviewSent={reviewSubmitted}
-          sendReviewInProgress={sendReviewInProgress}
-          sendReviewError={sendReviewError}
-          marketplaceName={config.marketplaceName}
-        />
         {process?.transitions?.REPORT ? (
           <ReportModal
             id="ReportOrderModal"
@@ -1165,8 +1129,8 @@ const TransactionPage = props => {
     savePaymentMethodFailed,
     sendMessageInProgress,
     sendMessageError,
-    sendReviewInProgress,
-    sendReviewError,
+    sendVouchInProgress,
+    sendVouchError,
     monthlyTimeSlots,
     timeSlotsForDate,
     processTransitions,
@@ -1205,11 +1169,7 @@ const TransactionPage = props => {
       dispatch(manageDisableScrolling(componentId, disableScrolling)),
     [dispatch]
   );
-  const onSendReview = useCallback(
-    (tx, transitionOptions, params, config) =>
-      dispatch(sendReview(tx, transitionOptions, params, config)),
-    [dispatch]
-  );
+  const onSendVouch = useCallback((tx, value) => dispatch(sendVouch(tx, value)), [dispatch]);
   const callSetInitialValues = useCallback(
     (setInitialValues, values) => dispatch(setInitialValues(values)),
     [dispatch]
@@ -1255,8 +1215,8 @@ const TransactionPage = props => {
       savePaymentMethodFailed={savePaymentMethodFailed}
       sendMessageInProgress={sendMessageInProgress}
       sendMessageError={sendMessageError}
-      sendReviewInProgress={sendReviewInProgress}
-      sendReviewError={sendReviewError}
+      sendVouchInProgress={sendVouchInProgress}
+      sendVouchError={sendVouchError}
       nextTransitions={processTransitions}
       monthlyTimeSlots={monthlyTimeSlots}
       timeSlotsForDate={timeSlotsForDate}
@@ -1269,7 +1229,7 @@ const TransactionPage = props => {
       onShowMoreMessages={onShowMoreMessages}
       onSendMessage={onSendMessage}
       onManageDisableScrolling={onManageDisableScrolling}
-      onSendReview={onSendReview}
+      onSendVouch={onSendVouch}
       callSetInitialValues={callSetInitialValues}
       onInitializeCardPaymentData={onInitializeCardPaymentData}
       onFetchTransactionLineItems={onFetchTransactionLineItems}

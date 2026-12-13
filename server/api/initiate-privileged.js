@@ -11,6 +11,7 @@ const {
   fetchCommission,
 } = require('../api-util/sdk');
 const { sanitizePushPaymentBodyParams } = require('../api-util/pushPaymentMethodValidation');
+const { serverOnlyTransitionError } = require('../api-util/serverOnlyTransitions');
 const { assertNotAuctionListing } = require('../services/auction');
 
 const { Money } = sharetribeSdk.types;
@@ -60,6 +61,11 @@ module.exports = (req, res) => {
     bodyParams = sanitizePushPaymentBodyParams(incomingBodyParams);
   } catch (e) {
     return handleError(res, e, { skipErrorLogging: true });
+  }
+  // Vouches and trades go through /api/vouches and /api/trades, which check them
+  const refused = serverOnlyTransitionError(bodyParams);
+  if (refused) {
+    return handleError(res, refused, { skipErrorLogging: true });
   }
   const transitionName = bodyParams.transition;
   // Share one cookie token store so a refresh during listings.show is reused for exchangeToken.

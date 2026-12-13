@@ -72,16 +72,15 @@ export const transitions = {
   // This makes it possible to to add notifications to that single transition.
   AUTO_COMPLETE: 'transition/auto-complete',
 
-  // Reviews are given through transaction transitions. Review 1 can be
-  // by provider or customer, and review 2 will be the other party of
-  // the transaction.
-  REVIEW_1_BY_PROVIDER: 'transition/review-1-by-provider',
-  REVIEW_2_BY_PROVIDER: 'transition/review-2-by-provider',
-  REVIEW_1_BY_CUSTOMER: 'transition/review-1-by-customer',
-  REVIEW_2_BY_CUSTOMER: 'transition/review-2-by-customer',
-  EXPIRE_CUSTOMER_REVIEW_PERIOD: 'transition/expire-customer-review-period',
-  EXPIRE_PROVIDER_REVIEW_PERIOD: 'transition/expire-provider-review-period',
-  EXPIRE_REVIEW_PERIOD: 'transition/expire-review-period',
+  // CardVibe vouches (+1 / -1) replace reviews. Vouch 1 can be by provider or customer, and
+  // vouch 2 is by the other party. The server makes them (see server/services/vouches).
+  VOUCH_1_BY_PROVIDER: 'transition/vouch-1-by-provider',
+  VOUCH_2_BY_PROVIDER: 'transition/vouch-2-by-provider',
+  VOUCH_1_BY_CUSTOMER: 'transition/vouch-1-by-customer',
+  VOUCH_2_BY_CUSTOMER: 'transition/vouch-2-by-customer',
+  EXPIRE_CUSTOMER_VOUCH_PERIOD: 'transition/expire-customer-vouch-period',
+  EXPIRE_PROVIDER_VOUCH_PERIOD: 'transition/expire-provider-vouch-period',
+  EXPIRE_VOUCH_PERIOD: 'transition/expire-vouch-period',
 };
 
 /**
@@ -105,9 +104,9 @@ export const states = {
   DISPUTED: 'disputed',
   CANCELED: 'canceled',
   COMPLETED: 'completed',
-  REVIEWED: 'reviewed',
-  REVIEWED_BY_CUSTOMER: 'reviewed-by-customer',
-  REVIEWED_BY_PROVIDER: 'reviewed-by-provider',
+  VOUCHED: 'vouched',
+  VOUCHED_BY_CUSTOMER: 'vouched-by-customer',
+  VOUCHED_BY_PROVIDER: 'vouched-by-provider',
 };
 
 /**
@@ -187,25 +186,25 @@ export const graph = {
 
     [states.COMPLETED]: {
       on: {
-        [transitions.EXPIRE_REVIEW_PERIOD]: states.REVIEWED,
-        [transitions.REVIEW_1_BY_CUSTOMER]: states.REVIEWED_BY_CUSTOMER,
-        [transitions.REVIEW_1_BY_PROVIDER]: states.REVIEWED_BY_PROVIDER,
+        [transitions.EXPIRE_VOUCH_PERIOD]: states.VOUCHED,
+        [transitions.VOUCH_1_BY_CUSTOMER]: states.VOUCHED_BY_CUSTOMER,
+        [transitions.VOUCH_1_BY_PROVIDER]: states.VOUCHED_BY_PROVIDER,
       },
     },
 
-    [states.REVIEWED_BY_CUSTOMER]: {
+    [states.VOUCHED_BY_CUSTOMER]: {
       on: {
-        [transitions.REVIEW_2_BY_PROVIDER]: states.REVIEWED,
-        [transitions.EXPIRE_PROVIDER_REVIEW_PERIOD]: states.REVIEWED,
+        [transitions.VOUCH_2_BY_PROVIDER]: states.VOUCHED,
+        [transitions.EXPIRE_PROVIDER_VOUCH_PERIOD]: states.VOUCHED,
       },
     },
-    [states.REVIEWED_BY_PROVIDER]: {
+    [states.VOUCHED_BY_PROVIDER]: {
       on: {
-        [transitions.REVIEW_2_BY_CUSTOMER]: states.REVIEWED,
-        [transitions.EXPIRE_CUSTOMER_REVIEW_PERIOD]: states.REVIEWED,
+        [transitions.VOUCH_2_BY_CUSTOMER]: states.VOUCHED,
+        [transitions.EXPIRE_CUSTOMER_VOUCH_PERIOD]: states.VOUCHED,
       },
     },
-    [states.REVIEWED]: { type: 'final' },
+    [states.VOUCHED]: { type: 'final' },
   },
 };
 
@@ -224,19 +223,12 @@ export const isRelevantPastTransition = transition => {
     transitions.AUTO_COMPLETE,
     transitions.AUTO_CANCEL_FROM_DISPUTED,
     transitions.CANCEL_FROM_DISPUTED,
-    transitions.REVIEW_1_BY_CUSTOMER,
-    transitions.REVIEW_1_BY_PROVIDER,
-    transitions.REVIEW_2_BY_CUSTOMER,
-    transitions.REVIEW_2_BY_PROVIDER,
   ].includes(transition);
 };
-export const isCustomerReview = transition => {
-  return [transitions.REVIEW_1_BY_CUSTOMER, transitions.REVIEW_2_BY_CUSTOMER].includes(transition);
-};
+// Vouches carry no review text, so no transition shows a review in the activity feed
+export const isCustomerReview = () => false;
 
-export const isProviderReview = transition => {
-  return [transitions.REVIEW_1_BY_PROVIDER, transitions.REVIEW_2_BY_PROVIDER].includes(transition);
-};
+export const isProviderReview = () => false;
 
 // Check if the given transition is privileged.
 //
@@ -306,17 +298,17 @@ export const getCheckoutPaymentTransitions = ({
   };
 };
 
-// Check when transaction is completed (item is received and review notifications sent)
+// Check when transaction is completed (item is received and vouch notifications sent)
 export const isCompleted = transition => {
   const txCompletedTransitions = [
     transitions.AUTO_COMPLETE,
-    transitions.REVIEW_1_BY_CUSTOMER,
-    transitions.REVIEW_1_BY_PROVIDER,
-    transitions.REVIEW_2_BY_CUSTOMER,
-    transitions.REVIEW_2_BY_PROVIDER,
-    transitions.EXPIRE_REVIEW_PERIOD,
-    transitions.EXPIRE_CUSTOMER_REVIEW_PERIOD,
-    transitions.EXPIRE_PROVIDER_REVIEW_PERIOD,
+    transitions.VOUCH_1_BY_CUSTOMER,
+    transitions.VOUCH_1_BY_PROVIDER,
+    transitions.VOUCH_2_BY_CUSTOMER,
+    transitions.VOUCH_2_BY_PROVIDER,
+    transitions.EXPIRE_VOUCH_PERIOD,
+    transitions.EXPIRE_CUSTOMER_VOUCH_PERIOD,
+    transitions.EXPIRE_PROVIDER_VOUCH_PERIOD,
   ];
   return txCompletedTransitions.includes(transition);
 };

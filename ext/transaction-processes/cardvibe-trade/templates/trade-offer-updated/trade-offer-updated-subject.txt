@@ -1,0 +1,1 @@
+{{set-translations (asset "content/email-texts.json")}}{{#with transaction}}{{t "CardVibeTradeOfferUpdated.Subject" "{customerDisplayName} offered a different card" listingTitle=listing.title providerDisplayName=provider.display-name customerDisplayName=customer.display-name}}{{/with}}

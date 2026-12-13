@@ -75,3 +75,15 @@
     margin-top: 100px;
   }
 }
+
+/* CardVibe: the sale listing's "Open to trades" switch */
+.openToTrade {
+  margin-top: 8px;
+}
+
+.openToTradeHelp {
+  margin: 4px 0 24px 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--colorGrey700);
+}

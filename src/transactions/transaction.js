@@ -5,6 +5,7 @@ import * as inquiryProcess from './transactionProcessInquiry';
 import * as negotiationProcess from './transactionProcessNegotiation';
 import * as downloadProcess from './transactionProcessDownload';
 import * as auctionProcess from './transactionProcessAuction';
+import * as tradeProcess from './transactionProcessTrade';
 
 // Supported unit types
 // Note: These are passed to translations/microcopy in certain cases.
@@ -28,6 +29,8 @@ export const INQUIRY_PROCESS_NAME = 'default-inquiry';
 export const NEGOTIATION_PROCESS_NAME = 'default-negotiation';
 export const DOWNLOAD_PROCESS_NAME = 'default-download';
 export const AUCTION_PROCESS_NAME = 'cardvibe-auction';
+// CardVibe trades: one card for one card, two linked transactions (see transactionProcessTrade.js)
+export const TRADE_PROCESS_NAME = 'cardvibe-trade';
 
 /**
  * A process should export:
@@ -81,6 +84,13 @@ const PROCESSES = [
     alias: `${AUCTION_PROCESS_NAME}/release-1`,
     process: auctionProcess,
     unitTypes: [ITEM],
+  },
+  {
+    name: TRADE_PROCESS_NAME,
+    alias: `${TRADE_PROCESS_NAME}/release-1`,
+    process: tradeProcess,
+    // Trades start from a sale listing's "Propose a trade", never from a listing type's own process
+    unitTypes: [],
   },
 ];
 
@@ -617,3 +627,13 @@ export class ConditionalResolver {
     return this.resolver ? this.resolver() : this.defaultResolver ? this.defaultResolver() : null;
   }
 }
+
+/**
+ * Check if the process is CardVibe's trade process
+ *
+ * @param {string} processName
+ * @returns {boolean}
+ */
+export const isTradeProcess = processName => {
+  return resolveLatestProcessName(processName) === TRADE_PROCESS_NAME;
+};

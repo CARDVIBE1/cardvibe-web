@@ -23,8 +23,10 @@ import {
   FieldTextInput,
   Heading,
   CustomExtendedDataField,
+  FieldCheckbox,
 } from '../../../../components';
-// Import modules from this directory
+import { SALE_LISTING_TYPE, OPEN_TO_TRADE_KEY } from '../../../../util/trades';
+
 import css from './EditListingDetailsForm.module.css';
 
 const TITLE_MAX_LENGTH = 60;
@@ -462,6 +464,21 @@ const EditListingDetailsForm = props => (
               formId={formId}
               intl={intl}
             />
+          )}
+
+          {listingType === SALE_LISTING_TYPE && (
+            <FieldCheckbox
+              id={`${formId}${OPEN_TO_TRADE_KEY}`}
+              className={css.openToTrade}
+              name={OPEN_TO_TRADE_KEY}
+              value="true"
+              label={intl.formatMessage({ id: 'EditListingDetailsForm.openToTradeLabel' })}
+            />
+          )}
+          {listingType === SALE_LISTING_TYPE && (
+            <p className={css.openToTradeHelp}>
+              <FormattedMessage id="EditListingDetailsForm.openToTradeHelp" />
+            </p>
           )}
 
           {!isCompatibleCurrency && listingType && (

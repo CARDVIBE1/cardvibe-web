@@ -3,11 +3,12 @@ import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../../util/reactIntl';
 import { AUCTION_LISTING_TYPE } from '../../../config/listing/codeListingTypes';
+import { SALE_LISTING_TYPE, OPEN_TO_TRADE_KEY } from '../../../util/trades';
 
 import css from './CardSearchFilters.module.css';
 
-// The listing type for cards sold or traded directly (not auctioned)
-const STANDARD_LISTING_TYPE = 'free-listing';
+// Sale cards the seller opened to trades (search schema set with flex-cli)
+const OPEN_TO_TRADE_PARAM = `pub_${OPEN_TO_TRADE_KEY}`;
 
 // Categories with an icon button, in the order of CardVibe's design
 const FEATURED_CATEGORY_IDS = ['nba', 'afl', 'nrl', 'nfl', 'pokemon', 'f1-motorsport'];
@@ -23,39 +24,38 @@ const LISTING_KINDS = [
   {
     key: 'all',
     messageId: 'CardSearchFilters.all',
-    params: { pub_listingType: null, pub_available_for: null },
+    params: { pub_listingType: null, [OPEN_TO_TRADE_PARAM]: null },
   },
   {
     key: 'sale',
     messageId: 'CardSearchFilters.forSale',
-    params: { pub_listingType: STANDARD_LISTING_TYPE, pub_available_for: 'Sale,Both' },
+    params: { pub_listingType: SALE_LISTING_TYPE, [OPEN_TO_TRADE_PARAM]: null },
   },
   {
     key: 'trade',
     messageId: 'CardSearchFilters.forTrade',
-    params: { pub_listingType: STANDARD_LISTING_TYPE, pub_available_for: 'Trade,Both' },
+    params: { pub_listingType: SALE_LISTING_TYPE, [OPEN_TO_TRADE_PARAM]: 'true' },
   },
   {
     key: 'auctions',
     messageId: 'CardSearchFilters.auctions',
-    params: { pub_listingType: AUCTION_LISTING_TYPE, pub_available_for: null },
+    params: { pub_listingType: AUCTION_LISTING_TYPE, [OPEN_TO_TRADE_PARAM]: null },
   },
 ];
 const ALL_LISTINGS = LISTING_KINDS[0].params;
 
 const isListingKindActive = (kind, urlQueryParams) =>
   kind.params.pub_listingType === (urlQueryParams.pub_listingType || null) &&
-  kind.params.pub_available_for === (urlQueryParams.pub_available_for || null);
+  kind.params[OPEN_TO_TRADE_PARAM] === (urlQueryParams[OPEN_TO_TRADE_PARAM] || null);
 
 /**
- * The sidebar's listing type buttons stand in for the template's listing type filter and the
- * "Available for" filter, so the sidebar leaves those two out. The Filters modal on phones keeps them.
+ * The sidebar's listing type buttons stand in for the template's listing type filter, so the
+ * sidebar leaves it out. The Filters modal on phones keeps it.
  *
  * @param {Object} filterConfig a filter of the search page
  * @returns {boolean} true when the sidebar shows CardVibe's buttons instead
  */
-export const isReplacedInSidebar = filterConfig =>
-  filterConfig.schemaType === 'listingType' || filterConfig.key === 'available_for';
+export const isReplacedInSidebar = filterConfig => filterConfig.schemaType === 'listingType';
 
 const findSubcategory = (categories, id) => {
   for (const parent of categories) {
@@ -176,7 +176,7 @@ export const CardSidebarFilters = props => {
   if (!showListingTypes) {
     return null;
   }
-  const isKindSelected = !!(urlQueryParams.pub_listingType || urlQueryParams.pub_available_for);
+  const isKindSelected = !!(urlQueryParams.pub_listingType || urlQueryParams[OPEN_TO_TRADE_PARAM]);
 
   return (
     <div className={classNames(css.section, className)}>

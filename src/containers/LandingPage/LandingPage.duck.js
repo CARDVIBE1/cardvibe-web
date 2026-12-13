@@ -32,7 +32,7 @@ export const fetchRecentListings = createAsyncThunk(
           'state',
           'publicData.listingType',
           'publicData.transactionProcessAlias',
-          'publicData.available_for',
+          'publicData.open_to_trade',
           'publicData.auctionStartsAt',
           'publicData.auctionEndsAt',
           'metadata.auctionHighestBid',
