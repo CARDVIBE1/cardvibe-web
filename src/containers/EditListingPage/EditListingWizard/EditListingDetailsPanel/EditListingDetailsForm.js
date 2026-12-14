@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Field, Form as FinalForm } from 'react-final-form';
+import isEqual from 'lodash/isEqual';
 import arrayMutators from 'final-form-arrays';
 import classNames from 'classnames';
 
@@ -313,6 +314,9 @@ const getListingTypeConfig = (config, listingType) => {
 const EditListingDetailsForm = props => (
   <FinalForm
     {...props}
+    // The panel rebuilds initialValues on every render (open_to_trade is a new array each time):
+    // compare by value so the form doesn't reset what the seller just picked
+    initialValuesEqual={isEqual}
     mutators={{ ...arrayMutators }}
     render={formRenderProps => {
       const {
