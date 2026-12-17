@@ -24,7 +24,7 @@ const UserNav = props => {
   const manageListingsTabMaybe = showManageListingsLink
     ? [
         {
-          text: <FormattedMessage id="UserNav.yourListings" />,
+          text: <FormattedMessage id="UserNav.CardVibe.myCollection" />,
           selected: currentPage === 'ManageListingsPage',
           linkProps: {
             name: 'ManageListingsPage',

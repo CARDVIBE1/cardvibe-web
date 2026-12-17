@@ -3,6 +3,7 @@ import * as log from '../util/log';
 import { isForbiddenError, storableError } from '../util/errors';
 import { addMarketplaceEntities } from './marketplaceData.duck';
 import { createImageVariantConfig } from '../util/sdkLoader';
+import { MARKET_DEAL_MODES_FILTER } from '../util/deals';
 
 const MAX_LISTING_COUNT = 10;
 
@@ -52,6 +53,8 @@ const fetchFeaturedListingsPayloadCreator = async (arg, thunkAPI) => {
         page: 1,
         minStock: 1,
         stockMode: 'match-undefined',
+        // CardVibe: only cards on the market (not Keep cards)
+        pub_deal_mode: MARKET_DEAL_MODES_FILTER,
         include: ['images', 'author'],
         'fields.listing': [
           'title',

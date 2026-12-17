@@ -26,6 +26,20 @@ export const DEAL_MODE_SALE = 'sale';
 export const DEAL_MODE_TRADE = 'trade';
 export const DEAL_MODE_BOTH = 'both';
 export const DEAL_MODES = [DEAL_MODE_SALE, DEAL_MODE_TRADE, DEAL_MODE_BOTH];
+// My Card Collection: a card the member keeps. It is never offered for a deal, and it stays out of
+// search and Home. Kept private (closed or draft) unless the member shares it on their profile.
+export const DEAL_MODE_KEEP = 'keep';
+// Set on auction listings, so the marketplace filter below can include them
+export const DEAL_MODE_AUCTION = 'auction';
+// The choices of the listing form's "Available for" field
+export const CARD_DEAL_MODES = [...DEAL_MODES, DEAL_MODE_KEEP];
+// Search, Home and the featured rows only ask for cards that are on the market. Keep cards (and
+// any listing without a deal mode) are left out.
+export const MARKET_DEAL_MODES_FILTER = [...DEAL_MODES, DEAL_MODE_AUCTION].join(',');
+// Public data: a Keep card the member shows on their profile (true), and a card the member
+// removed from their collection (true; the listing is closed and its deals stay)
+export const COLLECTION_SHARED_KEY = 'collection_shared';
+export const COLLECTION_REMOVED_KEY = 'collection_removed';
 
 export const CUSTOMER = 'customer';
 export const PROVIDER = 'provider';
@@ -36,7 +50,8 @@ export const MAX_ITEMS_PER_SIDE = 10;
 export const MAX_QUANTITY = 99;
 
 /**
- * How a sale card can be exchanged: 'sale', 'trade' or 'both'. Other listing types: null.
+ * How a sale card can be exchanged: 'sale', 'trade', 'both' or 'keep' (not offered). Other
+ * listing types: null.
  *
  * @param {Object} [listing]
  * @returns {string|null}
@@ -46,10 +61,26 @@ export const dealModeOf = listing => {
   if (publicData.listingType !== SALE_LISTING_TYPE) {
     return null;
   }
-  return DEAL_MODES.includes(publicData[DEAL_MODE_KEY])
+  return CARD_DEAL_MODES.includes(publicData[DEAL_MODE_KEY])
     ? publicData[DEAL_MODE_KEY]
     : DEAL_MODE_SALE;
 };
+
+export const isKeepCard = listing => dealModeOf(listing) === DEAL_MODE_KEEP;
+export const isSharedKeepCard = listing =>
+  isKeepCard(listing) && listing?.attributes?.publicData?.[COLLECTION_SHARED_KEY] === true;
+export const isRemovedFromCollection = listing =>
+  listing?.attributes?.publicData?.[COLLECTION_REMOVED_KEY] === true;
+
+/**
+ * Whether a card of the member's collection should be published (visible to others) or closed.
+ * Removed cards and private Keep cards are closed; every other card is published.
+ *
+ * @param {Object} [listing] own listing
+ * @returns {boolean}
+ */
+export const shouldBePublished = listing =>
+  !isRemovedFromCollection(listing) && (!isKeepCard(listing) || isSharedKeepCard(listing));
 
 export const isForSale = listing => [DEAL_MODE_SALE, DEAL_MODE_BOTH].includes(dealModeOf(listing));
 export const isForTrade = listing =>

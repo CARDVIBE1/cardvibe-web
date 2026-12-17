@@ -17,7 +17,12 @@ import {
   parse,
 } from '../../util/urlHelpers';
 
-import { LISTING_STATE_DRAFT, LISTING_STATE_PENDING_APPROVAL, propTypes } from '../../util/types';
+import {
+  LISTING_STATE_CLOSED,
+  LISTING_STATE_DRAFT,
+  LISTING_STATE_PENDING_APPROVAL,
+  propTypes,
+} from '../../util/types';
 import { isErrorNoPermissionToPostListings } from '../../util/errors';
 import { ensureOwnListing } from '../../util/data';
 import { listingImageApiId, listingImageIdString } from './EditListingPage.shared';
@@ -219,6 +224,9 @@ export const EditListingPageComponent = props => {
         params={{ missingAccessRight: NO_ACCESS_PAGE_POST_LISTINGS }}
       />
     );
+  } else if (shouldRedirectAfterPosting && currentListingState === LISTING_STATE_CLOSED) {
+    // CardVibe: a private Keep card was saved to the collection, not put on the market
+    return <NamedRedirect name="ManageListingsPage" />;
   } else if (shouldRedirectAfterPosting) {
     const isPendingApproval =
       currentListing && currentListingState === LISTING_STATE_PENDING_APPROVAL;

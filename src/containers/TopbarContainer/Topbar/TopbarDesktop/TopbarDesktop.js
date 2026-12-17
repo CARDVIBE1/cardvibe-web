@@ -82,7 +82,7 @@ const ProfileMenu = ({ currentPage, currentUser, onLogout, showManageListingsLin
               name="ManageListingsPage"
             >
               <span className={css.menuItemBorder} />
-              <FormattedMessage id="TopbarDesktop.yourListingsLink" />
+              <FormattedMessage id="TopbarDesktop.CardVibe.myCollectionLink" />
             </NamedLink>
           </MenuItem>
         ) : null}

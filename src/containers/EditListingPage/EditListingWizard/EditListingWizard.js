@@ -38,6 +38,7 @@ import {
 import { ensureCurrentUser, ensureListing } from '../../../util/data';
 import { getDisplayAccountType } from '../../../util/stripeConnect';
 import { INQUIRY_PROCESS_NAME, resolveLatestProcessName } from '../../../transactions/transaction';
+import { isKeepCard, shouldBePublished } from '../../../util/deals';
 
 // Import shared components
 import {
@@ -278,7 +279,8 @@ const tabCompleted = (tab, listing, config, options = {}) => {
     case PRICING:
       return !!price;
     case PRICING_AND_STOCK:
-      return !!price;
+      // CardVibe: a Keep card's value is optional; its quantity is enough
+      return !!price || (isKeepCard(listing) && listing?.currentStock != null);
     case AUCTION:
       return !!(
         price &&
@@ -723,13 +725,22 @@ class EditListingWizard extends Component {
               isPriceDisabled,
               resolveLatestProcessName(processName)
             );
+            // CardVibe: a new private Keep card is saved to the collection, not published
+            const isLastTab = tab === tabs[tabs.length - 1];
+            const submitButtonText =
+              isNewListingFlow &&
+              isLastTab &&
+              isKeepCard(currentListing) &&
+              !shouldBePublished(currentListing)
+                ? intl.formatMessage({ id: 'EditListingWizard.CardVibe.saveKeepCard' })
+                : tabTranslations.submitButton;
             return (
               <EditListingWizardTab
                 {...rest}
                 key={tab}
                 tabId={`${id}_${tab}`}
                 tabLabel={tabTranslations.label}
-                tabSubmitButtonText={tabTranslations.submitButton}
+                tabSubmitButtonText={submitButtonText}
                 tabLinkProps={tabLink(tab)}
                 selected={selectedTab === tab}
                 disabled={isNewListingFlow && !tabsStatus[tab]}

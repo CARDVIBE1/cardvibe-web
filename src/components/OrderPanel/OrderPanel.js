@@ -40,6 +40,7 @@ import {
   isAuctionProcess,
   isDealProcess,
 } from '../../transactions/transaction';
+import { isKeepCard } from '../../util/deals';
 
 import { ModalInMobile, PrimaryButton, AvatarSmall, H1, H2 } from '../../components';
 import PriceVariantPicker from './PriceVariantPicker/PriceVariantPicker';
@@ -374,8 +375,10 @@ const OrderPanel = props => {
   const isAuction = isAuctionProcess(processName);
   // CardVibe deals: no payment, but a price (the card's value)
   const isDeal = isDealProcess(processName);
+  // A Keep card isn't offered, so its value is optional and isn't shown as a price
+  const isKeep = isDeal && isKeepCard(listing);
   const isPaymentProcess =
-    isBooking || isPurchase || isNegotiation || isDownload || isAuction || isDeal;
+    isBooking || isPurchase || isNegotiation || isDownload || isAuction || (isDeal && !isKeep);
 
   const showPriceMissing = isPaymentProcess && !isNegotiation && !price;
   const showInvalidCurrency =
@@ -399,7 +402,8 @@ const OrderPanel = props => {
   // which you should include when making API calls.
   const shouldHavePurchase = isPurchase && lineItemUnitType === LINE_ITEM_ITEM;
   const currentStock = listing.currentStock?.attributes?.quantity;
-  const isOutOfStock = (shouldHavePurchase || isDeal) && !isClosed && currentStock === 0;
+  const isOutOfStock =
+    (shouldHavePurchase || (isDeal && !isKeep)) && !isClosed && currentStock === 0;
 
   // Show form only when stock is fully loaded. This avoids "Out of stock" UI by
   // default before all data has been downloaded.
@@ -694,6 +698,8 @@ const OrderPanel = props => {
               />
             ) : isBooking ? (
               <FormattedMessage id="OrderPanel.ctaButtonMessageBooking" />
+            ) : isKeep ? (
+              <FormattedMessage id="OrderPanel.CardVibe.ctaButtonMessageKeep" />
             ) : isOutOfStock ? (
               <FormattedMessage id="OrderPanel.ctaButtonMessageNoStock" />
             ) : isDeal ? (

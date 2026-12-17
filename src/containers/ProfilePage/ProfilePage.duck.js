@@ -67,6 +67,10 @@ const queryUserListingsPayloadCreator = (
       })
     : sdk.listings.query({
         author_id: userId,
+        // CardVibe: the member's available cards and the Keep cards they share (private Keep
+        // cards are closed); cards with no copies left (sold or traded) are left out
+        minStock: 1,
+        stockMode: 'match-undefined',
         ...queryParams,
       });
 

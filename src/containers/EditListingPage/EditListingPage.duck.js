@@ -27,6 +27,7 @@ import {
 } from '../../ducks/stripeConnectAccount.duck';
 import { fetchCurrentUser } from '../../ducks/user.duck';
 import { executeFileUpload } from '../../util/fileHelpers';
+import { syncCollectionVisibility } from '../../util/collection';
 
 const { UUID } = sdkTypes;
 
@@ -292,31 +293,35 @@ export const updateListingThunk = createAsyncThunk(
       ...imageVariantInfo.imageVariants,
     };
 
-    return updateStockOfListingMaybe(id, stockUpdate, dispatch)
-      .then(() => sdk.ownListings.update(ownListingUpdateValues, queryParams))
-      .then(response => {
-        const state = getState();
-        const existingTimeZone =
-          state.marketplaceData.entities.ownListing[id.uuid]?.attributes?.availabilityPlan
-            ?.timezone;
-        const includedTimeZone = data?.availabilityPlan?.timezone;
+    return (
+      updateStockOfListingMaybe(id, stockUpdate, dispatch)
+        .then(() => sdk.ownListings.update(ownListingUpdateValues, queryParams))
+        // CardVibe: a card switched to private Keep is closed; one back on the market is opened
+        .then(response => syncCollectionVisibility(sdk, response, queryParams))
+        .then(response => {
+          const state = getState();
+          const existingTimeZone =
+            state.marketplaceData.entities.ownListing[id.uuid]?.attributes?.availabilityPlan
+              ?.timezone;
+          const includedTimeZone = data?.availabilityPlan?.timezone;
 
-        // If time zone has changed, we need to fetch exceptions again
-        // since week and month boundaries might have changed.
-        if (!!includedTimeZone && includedTimeZone !== existingTimeZone) {
-          const searchString = '';
-          const firstDayOfWeek = config.localization.firstDayOfWeek;
-          const listing = response.data.data;
-          fetchLoadDataExceptions(dispatch, listing, searchString, firstDayOfWeek);
-        }
+          // If time zone has changed, we need to fetch exceptions again
+          // since week and month boundaries might have changed.
+          if (!!includedTimeZone && includedTimeZone !== existingTimeZone) {
+            const searchString = '';
+            const firstDayOfWeek = config.localization.firstDayOfWeek;
+            const listing = response.data.data;
+            fetchLoadDataExceptions(dispatch, listing, searchString, firstDayOfWeek);
+          }
 
-        dispatch(addMarketplaceEntities(response));
-        return { response, tab };
-      })
-      .catch(e => {
-        log.error(e, 'update-listing-failed', { listingData: data });
-        return rejectWithValue(storableError(e));
-      });
+          dispatch(addMarketplaceEntities(response));
+          return { response, tab };
+        })
+        .catch(e => {
+          log.error(e, 'update-listing-failed', { listingData: data });
+          return rejectWithValue(storableError(e));
+        })
+    );
   }
 );
 // Backward compatible wrappers for the thunks
@@ -333,16 +338,20 @@ export const requestUpdateListing = (tab, data, config) => (dispatch, getState, 
 /////////////////////
 
 const publishListingPayloadCreator = ({ listingId }, { dispatch, rejectWithValue, extra: sdk }) => {
-  return sdk.ownListings
-    .publishDraft({ id: listingId }, { expand: true })
-    .then(response => {
-      // Add the created listing to the marketplace data
-      dispatch(addMarketplaceEntities(response));
-      return response;
-    })
-    .catch(e => {
-      return rejectWithValue(storableError(e));
-    });
+  return (
+    sdk.ownListings
+      .publishDraft({ id: listingId }, { expand: true })
+      // CardVibe: a private Keep card goes straight to the collection (closed), not to the market
+      .then(response => syncCollectionVisibility(sdk, response))
+      .then(response => {
+        // Add the created listing to the marketplace data
+        dispatch(addMarketplaceEntities(response));
+        return response;
+      })
+      .catch(e => {
+        return rejectWithValue(storableError(e));
+      })
+  );
 };
 
 export const publishListingThunk = createAsyncThunk(

@@ -252,6 +252,11 @@
   background-color: #b45309;
 }
 
+/* A card its owner keeps in their collection */
+.badgeKeep {
+  background-color: #475569;
+}
+
 .detailsAuctionTime {
   font-size: 12px;
   line-height: 1.3;

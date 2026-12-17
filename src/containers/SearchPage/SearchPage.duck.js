@@ -16,6 +16,7 @@ import { parse } from '../../util/urlHelpers';
 import { getReferralParams } from '../../util/webStorageHelpers';
 
 import { addMarketplaceEntities } from '../../ducks/marketplaceData.duck';
+import { MARKET_DEAL_MODES_FILTER } from '../../util/deals';
 
 // Pagination page size might need to be dynamic on responsive page layouts
 // Current design has max 3 columns 12 is divisible by 2 and 3
@@ -223,6 +224,14 @@ const searchListingsPayloadCreator = ({ searchParams, config }, thunkAPI) => {
       : {};
   };
 
+  // CardVibe: the deal modes asked for, limited to cards on the market (never Keep cards)
+  const marketDealModes = requested => {
+    const market = MARKET_DEAL_MODES_FILTER.split(',');
+    const asked = typeof requested === 'string' ? requested.split(',') : [];
+    const allowed = asked.filter(mode => market.includes(mode));
+    return allowed.length > 0 ? allowed.join(',') : MARKET_DEAL_MODES_FILTER;
+  };
+
   const stockFilters = datesMaybe => {
     const hasDatesFilterInUse = Object.keys(datesMaybe).length > 0;
 
@@ -321,6 +330,9 @@ const searchListingsPayloadCreator = ({ searchParams, config }, thunkAPI) => {
     ...stockMaybe,
     ...seatsMaybe,
     ...sortMaybe,
+    // CardVibe: only cards on the market (not Keep cards). The For Sale and For Trade filters set
+    // a narrower deal mode, which wins.
+    pub_deal_mode: marketDealModes(apiParamsRaw.pub_deal_mode),
     perPage,
   };
 

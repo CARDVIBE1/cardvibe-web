@@ -5,6 +5,7 @@ import { storableError } from '../../util/errors';
 import { createImageVariantConfig } from '../../util/sdkLoader';
 import { fetchPageAssets } from '../../ducks/hostedAssets.duck';
 import { addMarketplaceEntities } from '../../ducks/marketplaceData.duck';
+import { MARKET_DEAL_MODES_FILTER } from '../../util/deals';
 
 export const ASSET_NAME = 'landing-page';
 
@@ -24,6 +25,8 @@ export const fetchRecentListings = createAsyncThunk(
         perPage: RECENT_LISTINGS_COUNT,
         minStock: 1,
         stockMode: 'match-undefined',
+        // CardVibe: only cards on the market (not Keep cards)
+        pub_deal_mode: MARKET_DEAL_MODES_FILTER,
         include: ['images'],
         'fields.listing': [
           'title',

@@ -23,11 +23,15 @@ import { H3, ListingLink } from '../../../../components';
 // Import modules from this directory
 import ErrorMessage from './ErrorMessage';
 import EditListingDetailsForm from './EditListingDetailsForm';
+import { AUCTION_LISTING_TYPE } from '../../../../config/listing/codeListingTypes';
 import {
   SALE_LISTING_TYPE,
   DEAL_MODE_KEY,
-  DEAL_MODES,
+  CARD_DEAL_MODES,
   DEAL_MODE_SALE,
+  DEAL_MODE_KEEP,
+  DEAL_MODE_AUCTION,
+  COLLECTION_SHARED_KEY,
 } from '../../../../util/deals';
 import { CONDITION_KEY, GRADED_FIELD_KEYS, isFieldForCondition } from '../../../../util/cardFields';
 
@@ -277,10 +281,12 @@ const getInitialValues = (
       nestedCategories,
       listingFields
     ),
-    // CardVibe: how a sale card can be exchanged (sale, trade or both)
-    [DEAL_MODE_KEY]: DEAL_MODES.includes(publicData?.[DEAL_MODE_KEY])
+    // CardVibe: how a sale card can be exchanged (sale, trade, both) or kept in the collection
+    [DEAL_MODE_KEY]: CARD_DEAL_MODES.includes(publicData?.[DEAL_MODE_KEY])
       ? publicData[DEAL_MODE_KEY]
       : DEAL_MODE_SALE,
+    // A Keep card shown on the member's profile (checkbox: ['shared'])
+    [COLLECTION_SHARED_KEY]: publicData?.[COLLECTION_SHARED_KEY] === true ? ['shared'] : [],
   };
 };
 
@@ -427,6 +433,14 @@ const EditListingDetailsPanel = props => {
               nestedCategories,
               listingFields
             );
+            const dealMode =
+              listingType === SALE_LISTING_TYPE
+                ? CARD_DEAL_MODES.includes(rest[DEAL_MODE_KEY])
+                  ? rest[DEAL_MODE_KEY]
+                  : DEAL_MODE_SALE
+                : listingType === AUCTION_LISTING_TYPE
+                ? DEAL_MODE_AUCTION
+                : null;
             // New values for listing attributes
             const updateValues = {
               title: title.trim(),
@@ -443,12 +457,13 @@ const EditListingDetailsPanel = props => {
                     key => !isFieldForCondition(key, publicListingFields[CONDITION_KEY])
                   ).map(key => [key, null])
                 ),
-                // Only sale cards have a deal mode; null removes it from other types
-                [DEAL_MODE_KEY]:
-                  listingType === SALE_LISTING_TYPE
-                    ? DEAL_MODES.includes(rest[DEAL_MODE_KEY])
-                      ? rest[DEAL_MODE_KEY]
-                      : DEAL_MODE_SALE
+                // Sale cards: sale, trade, both or keep. Auctions: 'auction', so the marketplace
+                // filter (search, Home) includes them. Other types: none.
+                [DEAL_MODE_KEY]: dealMode,
+                // Only Keep cards can be shown on the profile; null removes it from others
+                [COLLECTION_SHARED_KEY]:
+                  dealMode === DEAL_MODE_KEEP
+                    ? (rest[COLLECTION_SHARED_KEY] || []).includes('shared')
                     : null,
               },
               privateData: privateListingFields,

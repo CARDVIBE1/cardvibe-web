@@ -20,12 +20,19 @@ import { maxLength, required, composeValidators } from '../../../../util/validat
 import {
   Form,
   Button,
+  FieldCheckbox,
   FieldSelect,
   FieldTextInput,
   Heading,
   CustomExtendedDataField,
 } from '../../../../components';
-import { SALE_LISTING_TYPE, DEAL_MODE_KEY, DEAL_MODES } from '../../../../util/deals';
+import {
+  SALE_LISTING_TYPE,
+  DEAL_MODE_KEY,
+  DEAL_MODE_KEEP,
+  CARD_DEAL_MODES,
+  COLLECTION_SHARED_KEY,
+} from '../../../../util/deals';
 import { CONDITION_KEY, isFieldForCondition } from '../../../../util/cardFields';
 
 import css from './EditListingDetailsForm.module.css';
@@ -484,7 +491,7 @@ const EditListingDetailsForm = props => (
               name={DEAL_MODE_KEY}
               label={intl.formatMessage({ id: 'EditListingDetailsForm.dealModeLabel' })}
             >
-              {DEAL_MODES.map(mode => (
+              {CARD_DEAL_MODES.map(mode => (
                 <option key={mode} value={mode}>
                   {intl.formatMessage({ id: `EditListingDetailsForm.dealMode.${mode}` })}
                 </option>
@@ -493,8 +500,23 @@ const EditListingDetailsForm = props => (
           )}
           {listingType === SALE_LISTING_TYPE && (
             <p className={css.openToTradeHelp}>
-              <FormattedMessage id="EditListingDetailsForm.dealModeHelp" />
+              <FormattedMessage
+                id={
+                  values?.[DEAL_MODE_KEY] === DEAL_MODE_KEEP
+                    ? 'EditListingDetailsForm.dealModeKeepHelp'
+                    : 'EditListingDetailsForm.dealModeHelp'
+                }
+              />
             </p>
+          )}
+          {listingType === SALE_LISTING_TYPE && values?.[DEAL_MODE_KEY] === DEAL_MODE_KEEP && (
+            <FieldCheckbox
+              id={`${formId}${COLLECTION_SHARED_KEY}`}
+              className={css.sharedCheckbox}
+              name={COLLECTION_SHARED_KEY}
+              value="shared"
+              label={intl.formatMessage({ id: 'EditListingDetailsForm.collectionSharedLabel' })}
+            />
           )}
 
           {!isCompatibleCurrency && listingType && (

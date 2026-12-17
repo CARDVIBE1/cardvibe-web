@@ -6,6 +6,7 @@ import { FormattedMessage } from '../../../../util/reactIntl';
 import { LISTING_STATE_DRAFT, STOCK_INFINITE_ITEMS, propTypes } from '../../../../util/types';
 import { types as sdkTypes } from '../../../../util/sdkLoader';
 import { isValidCurrencyForTransactionProcess } from '../../../../util/fieldHelpers';
+import { isKeepCard } from '../../../../util/deals';
 
 // Import shared components
 import { H3, ListingLink } from '../../../../components';
@@ -119,6 +120,8 @@ const EditListingPricingAndStockPanel = props => {
     ? initialValues.price?.currency === marketplaceCurrency
     : !!marketplaceCurrency;
 
+  const isKeep = isKeepCard(listing);
+
   const panelHeadingProps = isPublished
     ? {
         id: 'EditListingPricingAndStockPanel.title',
@@ -176,9 +179,9 @@ const EditListingPricingAndStockPanel = props => {
                   }
                 : {};
 
-            // New values for listing attributes
+            // New values for listing attributes. A Keep card's value is optional: null removes it.
             const updateValues = {
-              price,
+              price: isKeep && !price ? null : price,
               ...stockUpdateMaybe,
             };
             // Save the initialValues to state
@@ -193,6 +196,7 @@ const EditListingPricingAndStockPanel = props => {
             onSubmit(updateValues);
           }}
           listingMinimumPriceSubUnits={listingMinimumPriceSubUnits}
+          isKeep={isKeep}
           marketplaceCurrency={marketplaceCurrency}
           listingType={listingTypeConfig}
           unitType={unitType}

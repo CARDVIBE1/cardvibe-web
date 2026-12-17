@@ -25,7 +25,7 @@ import {
 } from '../../components';
 
 import { getListingCardTranslations } from './ListingCard.helpers';
-import { dealModeOf, DEAL_MODE_TRADE, DEAL_MODE_BOTH } from '../../util/deals';
+import { dealModeOf, DEAL_MODE_TRADE, DEAL_MODE_BOTH, DEAL_MODE_KEEP } from '../../util/deals';
 
 import css from './ListingCard.module.css';
 
@@ -76,6 +76,8 @@ const getOfferBadge = (listing, isAuction) => {
     ? { messageId: 'ListingCard.badgeBoth', className: css.badgeBoth }
     : mode === DEAL_MODE_TRADE
     ? { messageId: 'ListingCard.badgeTrade', className: css.badgeTrade }
+    : mode === DEAL_MODE_KEEP
+    ? { messageId: 'ListingCard.badgeKeep', className: css.badgeKeep }
     : mode
     ? { messageId: 'ListingCard.badgeSale', className: css.badgeSale }
     : null;

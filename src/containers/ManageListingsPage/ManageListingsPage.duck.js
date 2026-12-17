@@ -2,15 +2,17 @@ import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import { updatedEntities, denormalisedEntities } from '../../util/data';
 import { storableError } from '../../util/errors';
 import { createImageVariantConfig } from '../../util/sdkLoader';
-import { parse } from '../../util/urlHelpers';
-import { getReferralParams } from '../../util/webStorageHelpers';
+
+import { syncCollectionVisibility } from '../../util/collection';
+import { COLLECTION_REMOVED_KEY, COLLECTION_SHARED_KEY, DEAL_MODE_KEY } from '../../util/deals';
 
 import { fetchCurrentUser } from '../../ducks/user.duck';
 
-// Pagination page size might need to be dynamic on responsive page layouts
-// Current design has max 3 columns 42 is divisible by 2 and 3
-// So, there's enough cards to fill all columns on full pagination pages
-const RESULT_PAGE_SIZE = 42;
+// CardVibe: My Collection shows every card of the member at once (tabs, counts, search and total
+// value are worked out on the page), so it loads all own listings, 100 per request.
+const RESULT_PAGE_SIZE = 100;
+// At most this many pages (10,000 cards)
+const MAX_PAGES = 100;
 
 // ================ Selectors ================ //
 
@@ -35,19 +37,33 @@ export const getOwnListingsById = (state, listingIds) => {
 ////////////////////////
 // Query Own Listings //
 ////////////////////////
-const queryOwnListingsPayloadCreator = (queryParams, { extra: sdk, dispatch, rejectWithValue }) => {
-  const { perPage, ...rest } = queryParams;
-  const params = { ...rest, perPage };
-
-  return sdk.ownListings
-    .query(params)
-    .then(response => {
+// Every page of the member's listings, as one response ({ data: { data, meta } })
+const queryAllOwnListings = (sdk, dispatch, queryParams) => {
+  const { perPage, page, ...rest } = queryParams;
+  const queryPage = p =>
+    sdk.ownListings.query({ ...rest, perPage, page: p }).then(response => {
       dispatch(addOwnEntities(response));
       return response;
-    })
-    .catch(e => {
-      return rejectWithValue(storableError(e));
     });
+  return queryPage(1).then(first => {
+    const totalPages = Math.min(first.data.meta?.totalPages || 1, MAX_PAGES);
+    const rest = Array.from({ length: totalPages - 1 }, (_, i) => queryPage(i + 2));
+    return Promise.all(rest).then(others => {
+      const listings = [first, ...others].flatMap(r => r.data.data);
+      return {
+        data: {
+          data: listings,
+          meta: { ...first.data.meta, page: 1, totalPages: 1, totalItems: listings.length },
+        },
+      };
+    });
+  });
+};
+
+const queryOwnListingsPayloadCreator = (queryParams, { extra: sdk, dispatch, rejectWithValue }) => {
+  return queryAllOwnListings(sdk, dispatch, queryParams).catch(e => {
+    return rejectWithValue(storableError(e));
+  });
 };
 
 export const queryOwnListingsThunk = createAsyncThunk(
@@ -116,12 +132,9 @@ const discardDraftPayloadCreator = (listingId, thunkAPI) => {
     .then(() => {
       // Return the listing update with a delay, so that the user
       // notices which listing gets removed
-      return Promise.all([delay(300), sdk.ownListings.query(queryParams)]);
+      return Promise.all([delay(300), queryAllOwnListings(sdk, dispatch, queryParams)]);
     })
-    .then(([_, listingResponse]) => {
-      dispatch(addOwnEntities(listingResponse));
-      return listingResponse;
-    })
+    .then(([_, listingResponse]) => listingResponse.data)
     .catch(e => {
       return rejectWithValue(storableError(e));
     });
@@ -135,6 +148,49 @@ export const discardDraftThunk = createAsyncThunk(
 export const discardDraft = listingId => (dispatch, getState, sdk) => {
   return dispatch(discardDraftThunk(listingId)).unwrap();
 };
+
+/////////////////////////////
+// Update a collection card //
+/////////////////////////////
+
+/**
+ * Changes a card's collection status, then opens or closes it to match: e.g. a card switched to
+ * Keep leaves the market, a Keep card shared on the profile is published.
+ *
+ * @param {Object} arg
+ * @param {UUID} arg.listingId
+ * @param {string} [arg.dealMode] sale, trade, both or keep
+ * @param {boolean} [arg.shared] show a Keep card on the profile
+ * @param {boolean} [arg.removed] remove the card from the collection (its deals are kept)
+ */
+const updateCardPayloadCreator = (arg, { extra: sdk, getState, rejectWithValue }) => {
+  const { listingId, dealMode, shared, removed } = arg;
+  const listing = getState().ManageListingsPage.ownEntities.ownListing?.[listingId.uuid];
+  const publicData = {
+    ...(dealMode ? { [DEAL_MODE_KEY]: dealMode } : {}),
+    ...(typeof shared === 'boolean' ? { [COLLECTION_SHARED_KEY]: shared } : {}),
+    ...(removed ? { [COLLECTION_REMOVED_KEY]: true } : {}),
+  };
+  const isDraft = listing?.attributes?.state === 'draft';
+  // A removed draft is simply discarded
+  if (removed && isDraft) {
+    return sdk.ownListings
+      .discardDraft({ id: listingId }, { expand: true })
+      .then(response => ({ listing: response.data.data, discarded: true }))
+      .catch(e => rejectWithValue(storableError(e)));
+  }
+  return sdk.ownListings
+    .update({ id: listingId, publicData }, { expand: true })
+    .then(response => syncCollectionVisibility(sdk, response))
+    .then(response => ({ listing: response.data.data, discarded: false }))
+    .catch(e => rejectWithValue(storableError(e)));
+};
+
+export const updateCardThunk = createAsyncThunk(
+  'app/ManageListingsPage/updateCard',
+  updateCardPayloadCreator
+);
+export const updateCollectionCard = arg => dispatch => dispatch(updateCardThunk(arg)).unwrap();
 
 // ================ Slice ================ //
 
@@ -168,6 +224,8 @@ const manageListingsPageSlice = createSlice({
     closingListingError: null,
     discardingDraft: null,
     discardingDraftError: null,
+    updatingCard: null,
+    updateCardError: null,
   },
   reducers: {
     clearOpenListingError: state => {
@@ -251,7 +309,7 @@ const manageListingsPageSlice = createSlice({
         state.discardingDraftError = null;
       })
       .addCase(discardDraftThunk.fulfilled, (state, action) => {
-        state.currentPageResultIds = resultIds(action.payload.data);
+        state.currentPageResultIds = resultIds(action.payload);
         state.pagination = action.payload.meta;
         state.discardingDraft = null;
       })
@@ -263,6 +321,30 @@ const manageListingsPageSlice = createSlice({
         };
         state.discardingDraft = null;
       });
+
+    // Update a collection card
+    builder
+      .addCase(updateCardThunk.pending, (state, action) => {
+        state.updatingCard = action.meta.arg.listingId;
+        state.updateCardError = null;
+      })
+      .addCase(updateCardThunk.fulfilled, (state, action) => {
+        const { listing, discarded } = action.payload;
+        if (discarded) {
+          state.currentPageResultIds = state.currentPageResultIds.filter(
+            id => id.uuid !== listing.id.uuid
+          );
+        } else {
+          const updatedState = updateListingAttributes(state, listing);
+          state.ownEntities = updatedState.ownEntities;
+        }
+        state.updatingCard = null;
+      })
+      .addCase(updateCardThunk.rejected, (state, action) => {
+        console.error(action.payload || action.error);
+        state.updateCardError = { listingId: state.updatingCard, error: action.payload };
+        state.updatingCard = null;
+      });
   },
 });
 
@@ -272,20 +354,8 @@ export default manageListingsPageSlice.reducer;
 // ================ Load data ================ //
 
 export const loadData = (params, search, config) => (dispatch, getState, sdk) => {
-  const queryParams = parse(search);
-  const page = queryParams.page || 1;
+  // CardVibe: the page's tabs and search work on the loaded cards; URL params aren't sent to the API
   dispatch(clearOpenListingError());
-
-  // Filter out potential referral data parameters so that they are not included in the API query
-  const { userTypes = [] } = config.user;
-  const validReferralSources = getReferralParams(userTypes);
-  const apiParamsRaw = Object.fromEntries(
-    Object.entries(queryParams).filter(entry => {
-      const [key, value] = entry;
-
-      return !validReferralSources.includes(key);
-    })
-  );
 
   const {
     aspectWidth = 1,
@@ -298,8 +368,6 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
     dispatch(fetchCurrentUser()),
     dispatch(
       queryOwnListings({
-        ...apiParamsRaw,
-        page,
         perPage: RESULT_PAGE_SIZE,
         include: ['images', 'currentStock'],
         'fields.image': [`variants.${variantPrefix}`, `variants.${variantPrefix}-2x`],

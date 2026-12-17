@@ -157,7 +157,7 @@ const TopbarMobileMenu = props => {
   const manageListingsLinkMaybe = showCreateListingsLink ? (
     <li className={classNames(css.navigationLink, currentPageClass('ManageListingsPage'))}>
       <NamedLink name="ManageListingsPage">
-        <FormattedMessage id="TopbarMobileMenu.yourListingsLink" />
+        <FormattedMessage id="TopbarMobileMenu.CardVibe.myCollectionLink" />
       </NamedLink>
     </li>
   ) : null;

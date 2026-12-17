@@ -140,14 +140,14 @@ export const EditListingPricingAndStockForm = props => (
         updateInProgress,
         fetchErrors,
         values,
+        isKeep,
       } = formRenderProps;
 
       const intl = useIntl();
-      const priceValidators = getPriceValidators(
-        listingMinimumPriceSubUnits,
-        marketplaceCurrency,
-        intl
-      );
+      // CardVibe: a Keep card isn't offered, so its value is optional
+      const priceValidators = isKeep
+        ? undefined
+        : getPriceValidators(listingMinimumPriceSubUnits, marketplaceCurrency, intl);
       // Note: outdated listings don't have listingType!
       // I.e. listings that are created with previous listing type setup.
       const hasStockManagement = listingType?.stockType === STOCK_MULTIPLE_ITEMS;
@@ -185,10 +185,16 @@ export const EditListingPricingAndStockForm = props => (
             name="price"
             className={css.input}
             autoFocus={autoFocus}
-            label={intl.formatMessage(
-              { id: 'EditListingPricingAndStockForm.pricePerProduct' },
-              { unitType }
-            )}
+            label={
+              isKeep
+                ? intl.formatMessage({
+                    id: 'EditListingPricingAndStockForm.CardVibe.keepPriceLabel',
+                  })
+                : intl.formatMessage(
+                    { id: 'EditListingPricingAndStockForm.pricePerProduct' },
+                    { unitType }
+                  )
+            }
             placeholder={intl.formatMessage({
               id: 'EditListingPricingAndStockForm.priceInputPlaceholder',
             })}
@@ -208,7 +214,11 @@ export const EditListingPricingAndStockForm = props => (
               className={css.input}
               id={`${formId}.stock`}
               name="stock"
-              label={intl.formatMessage({ id: 'EditListingPricingAndStockForm.stockLabel' })}
+              label={intl.formatMessage({
+                id: isKeep
+                  ? 'EditListingPricingAndStockForm.CardVibe.keepStockLabel'
+                  : 'EditListingPricingAndStockForm.stockLabel',
+              })}
               placeholder={intl.formatMessage({
                 id: 'EditListingPricingAndStockForm.stockPlaceholder',
               })}

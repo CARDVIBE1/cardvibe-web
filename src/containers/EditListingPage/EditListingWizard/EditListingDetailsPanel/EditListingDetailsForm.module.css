@@ -82,8 +82,13 @@
 }
 
 .openToTradeHelp {
-  margin: 4px 0 24px 0;
+  margin: 4px 0 16px 0;
   font-size: 14px;
   line-height: 20px;
   color: var(--colorGrey700);
+}
+
+/* CardVibe: "Show on my profile" for Keep cards */
+.sharedCheckbox {
+  margin-bottom: 24px;
 }

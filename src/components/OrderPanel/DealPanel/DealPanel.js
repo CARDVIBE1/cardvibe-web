@@ -7,7 +7,7 @@ import { FormattedMessage } from '../../../util/reactIntl';
 import { createResourceLocatorString } from '../../../util/routes';
 import { userDisplayNameAsString } from '../../../util/data';
 import useMarketplaceEntities from '../../../util/useMarketplaceEntities';
-import { isForSale, isForTrade } from '../../../util/deals';
+import { isForSale, isForTrade, isKeepCard } from '../../../util/deals';
 import {
   fetchOwnTradeCardsThunk,
   fetchMemberTradeCardsThunk,
@@ -88,8 +88,23 @@ const DealPanel = props => {
   if (isOwnListing) {
     return (
       <p className={css.note}>
-        <FormattedMessage id="DealPanel.ownCard" />
+        <FormattedMessage
+          id={isKeepCard(listing) ? 'DealPanel.ownKeepCard' : 'DealPanel.ownCard'}
+        />
       </p>
+    );
+  }
+  // A card its owner keeps (shared on their profile): no deals, only a message
+  if (isKeepCard(listing)) {
+    return (
+      <div className={css.root}>
+        <p className={css.note}>
+          <FormattedMessage id="DealPanel.keepCard" values={{ otherName }} />
+        </p>
+        <SecondaryButton type="button" onClick={onContactUser}>
+          <FormattedMessage id="DealPanel.message" />
+        </SecondaryButton>
+      </div>
     );
   }
   if (!isAvailable) {
