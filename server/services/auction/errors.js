@@ -3,7 +3,7 @@
  * shows a message for each code.
  *
  * Codes: auction-bad-request, auction-not-found, auction-own-listing, auction-not-started,
- * auction-ended, auction-already-bid, auction-bid-too-low, auction-no-permission
+ * auction-ended, auction-already-highest, auction-bid-too-low, auction-no-permission
  */
 class AuctionError extends Error {
   /**

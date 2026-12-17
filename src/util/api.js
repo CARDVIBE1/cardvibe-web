@@ -188,30 +188,39 @@ export const vouchTransaction = body => {
   return post('/api/vouches', body);
 };
 
-// CardVibe trades (server/api/trades). Errors carry a `code`, see server/services/trades/errors.js.
-// Propose a trade: { listingId, offeredListingId, message }. Answers { transactionId }.
-export const requestTrade = ({ listingId, offeredListingId, message }) => {
-  return post('/api/trades', { listingId, offeredListingId, message });
+// CardVibe deals (server/api/deals). Errors carry a `code`, see server/services/deals/errors.js.
+// Terms: { providerItems: [{ listingId, quantity }], customerItems: [...], cash: { amount, from } }
+// Make an offer on a card: { listingId, terms, message, transactionId? }. Answers { transactionId }.
+export const proposeDeal = ({ listingId, terms, message, transactionId }) => {
+  return post('/api/deals', { listingId, terms, message, transactionId });
 };
 
-// Owner asks for a different card, optionally one of the proposer's: { transactionId, requestedListingId }
-export const requestTradeChanges = ({ transactionId, requestedListingId }) => {
-  return post(`/api/trades/${transactionId}/request-changes`, {
-    requestedListingId: requestedListingId || null,
-  });
+// The member whose turn it is replies with new terms: { transactionId, terms, message }
+export const counterDeal = ({ transactionId, terms, message }) => {
+  return post(`/api/deals/${transactionId}/counter`, { terms, message });
 };
 
-// Proposer offers another card after a change request: { transactionId, offeredListingId }
-export const updateTradeOffer = ({ transactionId, offeredListingId }) => {
-  return post(`/api/trades/${transactionId}/offer`, { offeredListingId });
+// The member whose turn it is accepts the latest terms; the cards are held. { transactionId }
+export const acceptDeal = ({ transactionId }) => {
+  return post(`/api/deals/${transactionId}/accept`, {});
 };
 
-// Owner accepts: both cards are held. { transactionId }
-export const acceptTrade = ({ transactionId }) => {
-  return post(`/api/trades/${transactionId}/accept`, {});
+// The member marks their side sent: { transactionId, tracking }
+export const markDealSent = ({ transactionId, tracking }) => {
+  return post(`/api/deals/${transactionId}/sent`, { tracking });
 };
 
-// Either member cancels an accepted trade after 7 days if a card wasn't sent. { transactionId }
-export const cancelTrade = ({ transactionId }) => {
-  return post(`/api/trades/${transactionId}/cancel`, {});
+// The member reports a problem; the deal goes on hold: { transactionId, reason }
+export const reportDealProblem = ({ transactionId, reason }) => {
+  return post(`/api/deals/${transactionId}/problem`, { reason });
+};
+
+// Asks to cancel, or agrees when the other member asked: { transactionId }. Answers { cancelled }.
+export const cancelDeal = ({ transactionId }) => {
+  return post(`/api/deals/${transactionId}/cancel`, {});
+};
+
+// Takes back the member's request to cancel: { transactionId }
+export const keepDeal = ({ transactionId }) => {
+  return post(`/api/deals/${transactionId}/keep`, {});
 };

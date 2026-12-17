@@ -457,7 +457,7 @@ export const loadData = (params, search, config) => (dispatch, getState, sdk) =>
         'metadata.auctionEndsAt',
         // CardVibe cards: the player, how the card is offered and the seller's state
         'publicData.player',
-        'publicData.open_to_trade',
+        'publicData.deal_mode',
         'publicData.state',
       ],
       'fields.user': ['profile.displayName', 'profile.abbreviatedName'],

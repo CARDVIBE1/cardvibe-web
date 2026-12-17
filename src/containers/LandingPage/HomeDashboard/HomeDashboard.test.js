@@ -19,7 +19,7 @@ const tradeListing = createListing(
   {
     title: 'Charizard holo',
     price: new Money(8000, 'USD'),
-    publicData: { listingType: 'sale', open_to_trade: true },
+    publicData: { listingType: 'sale', deal_mode: 'both' },
   },
   { images: [] }
 );
@@ -65,7 +65,7 @@ describe('HomeDashboard', () => {
     );
     expect(shortcuts.getByRole('link', { name: 'HomeDashboard.trade' })).toHaveAttribute(
       'href',
-      '/s?pub_listingType=sale&pub_open_to_trade=true'
+      '/s?pub_listingType=sale&pub_deal_mode=trade,both'
     );
     expect(shortcuts.getByRole('link', { name: 'HomeDashboard.myCollection' })).toHaveAttribute(
       'href',

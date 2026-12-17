@@ -62,17 +62,20 @@ describe('vouch policy', () => {
     }
   });
 
-  it('opens a trade vouch for the receiver only, once the sender marked the card sent', () => {
-    const sent = { processName: 'cardvibe-trade', lastTransition: 'transition/mark-sent' };
-    expect(vouchTransition({ ...sent, role: 'customer' })).toBe('transition/vouch');
-    expect(vouchTransition({ ...sent, role: 'provider' })).toBeNull();
-    expect(
-      vouchTransition({
-        processName: 'cardvibe-trade',
-        lastTransition: 'transition/accept',
-        role: 'customer',
-      })
-    ).toBeNull();
+  it('opens a vouch for both members once a deal or an auction win is complete', () => {
+    for (const processName of ['cardvibe-deal', 'cardvibe-auction']) {
+      const base = { processName, lastTransition: 'transition/complete' };
+      expect(vouchTransition({ ...base, role: 'customer' })).toBe('transition/vouch-1-by-customer');
+      expect(vouchTransition({ ...base, role: 'provider' })).toBe('transition/vouch-1-by-provider');
+      // Not while only one member confirmed, nor while the deal is on hold
+      for (const lastTransition of [
+        'transition/accept',
+        'transition/confirm-by-customer',
+        'transition/operator-dispute',
+      ]) {
+        expect(vouchTransition({ processName, lastTransition, role: 'customer' })).toBeNull();
+      }
+    }
   });
 
   it('ignores other processes', () => {

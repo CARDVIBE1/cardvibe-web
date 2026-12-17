@@ -8,13 +8,16 @@ import { FormattedMessage, useIntl } from '../../../../util/reactIntl';
 import * as validators from '../../../../util/validators';
 import { formatMoney } from '../../../../util/currency';
 import { types as sdkTypes } from '../../../../util/sdkLoader';
-import {
-  MAX_AUCTION_DURATION_SECONDS,
-  MIN_AUCTION_DURATION_SECONDS,
-} from '../../../../util/auction';
+import { AUCTION_DURATIONS_SECONDS, MIN_AUCTION_DURATION_SECONDS } from '../../../../util/auction';
 
 // Import shared components
-import { Button, Form, FieldCurrencyInput, FieldTextInput } from '../../../../components';
+import {
+  Button,
+  Form,
+  FieldCurrencyInput,
+  FieldSelect,
+  FieldTextInput,
+} from '../../../../components';
 
 import css from './EditListingAuctionForm.module.css';
 
@@ -49,30 +52,46 @@ export const fromDateTimeInputValue = value => {
   return Number.isNaN(time) ? null : Math.floor(time / 1000);
 };
 
-// A new or changed end time is at least an hour away. An unchanged one is kept as it is, so the
-// seller can still change other settings of an auction that ends soon.
-const validateTimes = (values, intl, { savedEndsAt }) => {
+// The duration select's value that keeps an existing auction's end time as it is
+export const KEEP_END = 'keep';
+
+/**
+ * The auction's end time for the form's values.
+ *
+ * @param {Object} values { startsAt, duration }
+ * @param {number|null} savedEndsAt unix seconds
+ * @returns {number|null} unix seconds
+ */
+export const endsAtOf = (values, savedEndsAt) => {
+  if (values.duration === KEEP_END) {
+    return savedEndsAt;
+  }
   const startsAt = fromDateTimeInputValue(values.startsAt);
-  const endsAt = fromDateTimeInputValue(values.endsAt);
-  const isNewEnd = values.endsAt !== savedEndsAt;
+  const duration = Number(values.duration);
+  return startsAt && duration ? startsAt + duration : null;
+};
+
+// The auction ends at least an hour from now. A kept end time stays as it is, so the seller can
+// still change other settings of an auction that ends soon.
+const validateTimes = (values, intl, { savedEndsAt }) => {
   const errors = {};
-  if (!startsAt) {
+  if (!fromDateTimeInputValue(values.startsAt)) {
     errors.startsAt = intl.formatMessage({ id: 'EditListingAuctionForm.startsAtRequired' });
   }
-  if (!endsAt) {
-    errors.endsAt = intl.formatMessage({ id: 'EditListingAuctionForm.endsAtRequired' });
-  } else if (isNewEnd && endsAt * 1000 < Date.now() + MIN_AUCTION_DURATION_SECONDS * 1000) {
-    errors.endsAt = intl.formatMessage({ id: 'EditListingAuctionForm.endsAtTooSoon' });
-  } else if (startsAt && endsAt - startsAt < MIN_AUCTION_DURATION_SECONDS) {
-    errors.endsAt = intl.formatMessage({ id: 'EditListingAuctionForm.durationTooShort' });
-  } else if (startsAt && endsAt - startsAt > MAX_AUCTION_DURATION_SECONDS) {
-    errors.endsAt = intl.formatMessage({ id: 'EditListingAuctionForm.durationTooLong' });
+  const endsAt = endsAtOf(values, savedEndsAt);
+  if (
+    values.duration !== KEEP_END &&
+    endsAt &&
+    endsAt * 1000 < Date.now() + MIN_AUCTION_DURATION_SECONDS * 1000
+  ) {
+    errors.duration = intl.formatMessage({ id: 'EditListingAuctionForm.endsAtTooSoon' });
   }
   return errors;
 };
 
 /**
- * The seller's auction settings: starting price, start and end time.
+ * The seller's auction settings: starting price, start time and how long it runs (24 hours, 3, 5
+ * or 7 days).
  *
  * @component
  * @param {Object} props
@@ -81,10 +100,11 @@ const validateTimes = (values, intl, { savedEndsAt }) => {
  * @param {string} props.marketplaceCurrency
  * @param {number} [props.listingMinimumPriceSubUnits]
  * @param {boolean} [props.isLocked] bids are placed: the settings can't change
- * @param {string} [props.savedEndsAt] the saved end time as an input value
+ * @param {number} [props.savedEndsAt] the saved end time, unix seconds
  * @param {boolean} [props.disabled]
  * @param {boolean} [props.ready]
- * @param {Function} props.onSubmit ({ price, startsAt, endsAt }) where times are input values
+ * @param {Function} props.onSubmit ({ price, startsAt, duration }); startsAt is an input value,
+ *   duration seconds or KEEP_END
  * @param {string} props.saveActionMsg
  * @param {boolean} [props.updated]
  * @param {boolean} [props.updateInProgress]
@@ -109,6 +129,7 @@ const EditListingAuctionForm = props => {
           marketplaceCurrency,
           listingMinimumPriceSubUnits = 0,
           isLocked,
+          savedEndsAt,
           invalid,
           pristine,
           saveActionMsg,
@@ -180,14 +201,41 @@ const EditListingAuctionForm = props => {
               disabled={isLocked}
             />
 
-            <FieldTextInput
-              id={`${formId}endsAt`}
-              name="endsAt"
-              type="datetime-local"
+            <FieldSelect
+              id={`${formId}duration`}
+              name="duration"
               className={css.input}
-              label={intl.formatMessage({ id: 'EditListingAuctionForm.endsAtLabel' })}
+              label={intl.formatMessage({ id: 'EditListingAuctionForm.durationLabel' })}
               disabled={isLocked}
-            />
+            >
+              {AUCTION_DURATIONS_SECONDS.map(seconds => (
+                <option key={seconds} value={`${seconds}`}>
+                  {intl.formatMessage(
+                    { id: 'EditListingAuctionForm.durationOption' },
+                    { days: seconds / 86400 }
+                  )}
+                </option>
+              ))}
+              {savedEndsAt ? (
+                <option value={KEEP_END}>
+                  {intl.formatMessage(
+                    { id: 'EditListingAuctionForm.durationKeep' },
+                    {
+                      date: intl.formatDate(new Date(savedEndsAt * 1000), {
+                        weekday: 'short',
+                        day: 'numeric',
+                        month: 'short',
+                        hour: 'numeric',
+                        minute: '2-digit',
+                      }),
+                    }
+                  )}
+                </option>
+              ) : null}
+            </FieldSelect>
+            <p className={css.note}>
+              <FormattedMessage id="EditListingAuctionForm.softCloseNote" />
+            </p>
 
             {isLocked ? null : (
               <Button

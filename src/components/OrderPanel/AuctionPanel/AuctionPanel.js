@@ -52,14 +52,13 @@ const BID_TIME_FORMAT = { day: 'numeric', month: 'short', hour: 'numeric', minut
 
 const ERROR_MESSAGE_IDS = {
   'auction-bid-too-low': 'AuctionPanel.errorBidTooLow',
-  'auction-already-bid': 'AuctionPanel.errorAlreadyBid',
+  'auction-already-highest': 'AuctionPanel.errorAlreadyHighest',
   'auction-ended': 'AuctionPanel.errorEnded',
   'auction-not-started': 'AuctionPanel.errorNotStarted',
   'auction-own-listing': 'AuctionPanel.errorOwnListing',
   'auction-no-permission': 'AuctionPanel.errorNoPermission',
   'auction-not-found': 'AuctionPanel.errorNotFound',
   'auction-unauthorized': 'AuctionPanel.errorUnauthorized',
-  'auction-seller-payouts-missing': 'AuctionPanel.errorSellerPayoutsMissing',
 };
 
 // The current time, every second until the auction ends
@@ -330,6 +329,7 @@ const AuctionStatus = props => {
     );
   }
 
+  let ownStatus = null;
   if (ownBid) {
     const messageId =
       phase === AUCTION_PHASE_ENDED
@@ -339,7 +339,7 @@ const AuctionStatus = props => {
         : isOwnBidTop
         ? 'AuctionPanel.youAreHighest'
         : 'AuctionPanel.youAreOutbid';
-    return (
+    ownStatus = (
       <div className={classNames(css.ownStatus, { [css.ownStatusTop]: isOwnBidTop })}>
         {justPlaced ? (
           <p className={css.success} role="status">
@@ -351,11 +351,16 @@ const AuctionStatus = props => {
         </p>
         {phase === AUCTION_PHASE_ENDED && isOwnBidTop ? (
           <NamedLink className={css.inboxLink} name="InboxPage" params={{ tab: 'orders' }}>
-            <FormattedMessage id="AuctionPanel.goToOrders" />
+            <FormattedMessage id="AuctionPanel.CardVibe.goToWin" />
           </NamedLink>
         ) : null}
       </div>
     );
+    // An outbid member can bid again while the auction runs
+    const canBidAgain = phase === AUCTION_PHASE_LIVE && !isOwnBidTop && !isClosed;
+    if (!canBidAgain) {
+      return ownStatus;
+    }
   }
 
   if (phase === AUCTION_PHASE_ENDED) {
@@ -392,6 +397,7 @@ const AuctionStatus = props => {
 
   return (
     <div className={css.bidArea}>
+      {ownStatus}
       {bidError ? (
         <p className={css.error} role="alert">
           {errorMessage}
@@ -465,7 +471,12 @@ const AuctionPanel = props => {
   const { bids, currency } = auction;
   // The highest bid wins; on equal amounts, the earlier one
   const topBid = bids.reduce((top, bid) => (!top || bid.amount > top.amount ? bid : top), null);
-  const ownBid = ownKey ? bids.find(bid => bid.bidder === ownKey) : null;
+  // A member who bid again: their highest bid
+  const ownBid = ownKey
+    ? bids
+        .filter(bid => bid.bidder === ownKey)
+        .reduce((top, bid) => (!top || bid.amount > top.amount ? bid : top), null)
+    : null;
 
   const goTo = (name, pathParams = {}, state) =>
     history.push(createResourceLocatorString(name, routeConfiguration, pathParams, {}), state);

@@ -1,0 +1,31 @@
+const { jsonEndpoint } = require('../../api-util/jsonEndpoint');
+const { getSdk, getTrustedSdk, createCookieTokenStore } = require('../../api-util/sdk');
+const { DealError } = require('../../services/deals');
+
+/**
+ * Shell of the deal endpoints (behind the auth middleware). Gives the handler the member's SDK
+ * and, unless `trusted: false`, a trusted SDK for the privileged transitions.
+ *
+ * @param {string} name Endpoint name for the logs
+ * @param {Function} handler ({ req, currentUser, sdk, trustedSdk }) => Promise<Object>
+ * @param {Object} [options]
+ * @param {boolean} [options.trusted] Make a trusted SDK (default true)
+ * @returns {Function} Express handler
+ */
+const dealEndpoint = (name, handler, { trusted = true } = {}) =>
+  jsonEndpoint(
+    { name, isDomainError: e => e instanceof DealError, fallbackCode: 'deal-failed' },
+    async ({ req, res, currentUser }) => {
+      const tokenStore = createCookieTokenStore(req, res);
+      const sdk = getSdk(req, res, tokenStore);
+      const trustedSdk = trusted ? await getTrustedSdk(req, res, tokenStore) : null;
+      return handler({ req, currentUser, sdk, trustedSdk });
+    }
+  );
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// A listing or transaction id from the request: a UUID string, or null
+const idParam = value => (typeof value === 'string' && UUID_PATTERN.test(value) ? value : null);
+
+module.exports = { dealEndpoint, idParam };

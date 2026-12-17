@@ -24,11 +24,13 @@ const createMembershipBillingPortal = require('./api/membership/create-billing-p
 const stripeWebhooks = require('./api/stripe/webhooks');
 const placeAuctionBid = require('./api/auctions/place-bid');
 const recordVouch = require('./api/vouches/vouch');
-const requestTrade = require('./api/trades/request-trade');
-const requestTradeChanges = require('./api/trades/request-changes');
-const updateTradeOffer = require('./api/trades/update-offer');
-const acceptTrade = require('./api/trades/accept-trade');
-const cancelTrade = require('./api/trades/cancel-trade');
+const proposeDeal = require('./api/deals/propose');
+const counterDeal = require('./api/deals/counter');
+const acceptDeal = require('./api/deals/accept');
+const markDealSent = require('./api/deals/mark-sent');
+const reportDealProblem = require('./api/deals/report-problem');
+const cancelDeal = require('./api/deals/cancel');
+const keepDeal = require('./api/deals/keep');
 
 const createUserWithIdp = require('./api/auth/createUserWithIdp');
 
@@ -79,15 +81,17 @@ router.post('/membership/billing-portal', middleware.auth, createMembershipBilli
 // Auctions: members bid through the server, which checks the bid against the auction
 router.post('/auctions/bid', middleware.auth, placeAuctionBid);
 
-// Vouches: +1 / -1 after a sale, auction or trade (see server/services/vouches)
+// Vouches: +1 / -1 after a deal or an auction (see server/services/vouches)
 router.post('/vouches', middleware.auth, recordVouch);
 
-// Trades: one card for one card, as two linked transactions (see server/services/trades)
-router.post('/trades', middleware.auth, requestTrade);
-router.post('/trades/:id/request-changes', middleware.auth, requestTradeChanges);
-router.post('/trades/:id/offer', middleware.auth, updateTradeOffer);
-router.post('/trades/:id/accept', middleware.auth, acceptTrade);
-router.post('/trades/:id/cancel', middleware.auth, cancelTrade);
+// Deals: buying, cash offers and swaps, with no payment on CardVibe (see server/services/deals)
+router.post('/deals', middleware.auth, proposeDeal);
+router.post('/deals/:id/counter', middleware.auth, counterDeal);
+router.post('/deals/:id/accept', middleware.auth, acceptDeal);
+router.post('/deals/:id/sent', middleware.auth, markDealSent);
+router.post('/deals/:id/problem', middleware.auth, reportDealProblem);
+router.post('/deals/:id/cancel', middleware.auth, cancelDeal);
+router.post('/deals/:id/keep', middleware.auth, keepDeal);
 
 // Stripe sends its events here. The body stays raw, because the signature is checked against it.
 // server/index.js keeps its JSON parser off this path.

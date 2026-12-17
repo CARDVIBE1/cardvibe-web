@@ -15,7 +15,7 @@ import paymentMethods from './paymentMethods.duck';
 import stripe from './stripe.duck';
 import stripeConnectAccount from './stripeConnectAccount.duck';
 import user from './user.duck';
-import trades from './trades.duck';
+import deals from './deals.duck';
 
 export {
   auth,
@@ -29,5 +29,5 @@ export {
   stripe,
   stripeConnectAccount,
   user,
-  trades,
+  deals,
 };

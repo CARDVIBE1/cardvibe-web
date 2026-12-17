@@ -182,6 +182,28 @@ const showTransaction = async (transactionId, queryParams = {}) => {
 const transitionTransaction = ({ transactionId, transition, params = {} }) =>
   getIntegrationSdk().transactions.transition({ id: toUUID(transactionId), transition, params });
 
+/**
+ * Sets a listing's stock to `newTotal` if it is still `oldTotal`; Sharetribe answers 409
+ * otherwise, so two changes at once can't both apply.
+ *
+ * @param {string|UUID} listingId
+ * @param {number|null} oldTotal null when the listing has no stock yet
+ * @param {number} newTotal
+ * @returns {Promise<Object>} The raw SDK response
+ */
+const compareAndSetStock = (listingId, oldTotal, newTotal) =>
+  getIntegrationSdk().stock.compareAndSet({ listingId: toUUID(listingId), oldTotal, newTotal });
+
+/**
+ * Updates a transaction's metadata. Top-level keys are replaced, other keys are kept.
+ *
+ * @param {string|UUID} transactionId
+ * @param {Object} metadata
+ * @returns {Promise<Object>} The raw SDK response
+ */
+const updateTransactionMetadata = (transactionId, metadata) =>
+  getIntegrationSdk().transactions.updateMetadata({ id: toUUID(transactionId), metadata });
+
 module.exports = {
   isIntegrationApiConfigured,
   showUser,
@@ -195,4 +217,6 @@ module.exports = {
   queryTransactions,
   showTransaction,
   transitionTransaction,
+  compareAndSetStock,
+  updateTransactionMetadata,
 };

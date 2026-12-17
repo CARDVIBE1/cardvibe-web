@@ -5,7 +5,7 @@ import * as inquiryProcess from './transactionProcessInquiry';
 import * as negotiationProcess from './transactionProcessNegotiation';
 import * as downloadProcess from './transactionProcessDownload';
 import * as auctionProcess from './transactionProcessAuction';
-import * as tradeProcess from './transactionProcessTrade';
+import * as dealProcess from './transactionProcessDeal';
 
 // Supported unit types
 // Note: These are passed to translations/microcopy in certain cases.
@@ -29,8 +29,8 @@ export const INQUIRY_PROCESS_NAME = 'default-inquiry';
 export const NEGOTIATION_PROCESS_NAME = 'default-negotiation';
 export const DOWNLOAD_PROCESS_NAME = 'default-download';
 export const AUCTION_PROCESS_NAME = 'cardvibe-auction';
-// CardVibe trades: one card for one card, two linked transactions (see transactionProcessTrade.js)
-export const TRADE_PROCESS_NAME = 'cardvibe-trade';
+// CardVibe deals: buying, cash offers and swaps, with no payment (see transactionProcessDeal.js)
+export const DEAL_PROCESS_NAME = 'cardvibe-deal';
 
 /**
  * A process should export:
@@ -86,11 +86,10 @@ const PROCESSES = [
     unitTypes: [ITEM],
   },
   {
-    name: TRADE_PROCESS_NAME,
-    alias: `${TRADE_PROCESS_NAME}/release-1`,
-    process: tradeProcess,
-    // Trades start from a sale listing's "Propose a trade", never from a listing type's own process
-    unitTypes: [],
+    name: DEAL_PROCESS_NAME,
+    alias: `${DEAL_PROCESS_NAME}/release-1`,
+    process: dealProcess,
+    unitTypes: [ITEM],
   },
 ];
 
@@ -299,6 +298,8 @@ export const resolveLatestProcessName = processName => {
       return DOWNLOAD_PROCESS_NAME;
     case AUCTION_PROCESS_NAME:
       return AUCTION_PROCESS_NAME;
+    case DEAL_PROCESS_NAME:
+      return DEAL_PROCESS_NAME;
     default:
       return processName;
   }
@@ -629,11 +630,11 @@ export class ConditionalResolver {
 }
 
 /**
- * Check if the process is CardVibe's trade process
+ * Check if the process is CardVibe's deal process
  *
  * @param {string} processName
  * @returns {boolean}
  */
-export const isTradeProcess = processName => {
-  return resolveLatestProcessName(processName) === TRADE_PROCESS_NAME;
+export const isDealProcess = processName => {
+  return resolveLatestProcessName(processName) === DEAL_PROCESS_NAME;
 };

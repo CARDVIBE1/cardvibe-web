@@ -1,0 +1,1 @@
+{{set-translations (asset "content/email-texts.json")}}{{#with transaction}}{{t "CardVibeVouchReminderProvider.Subject" "Reminder: vouch for {customerDisplayName}" listingTitle=listing.title providerDisplayName=provider.display-name customerDisplayName=customer.display-name}}{{/with}}

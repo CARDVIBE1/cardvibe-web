@@ -7,7 +7,6 @@ describe('serverOnlyTransitionError', () => {
       'transition/vouch-2-by-customer',
       'transition/vouch-1-by-provider',
       'transition/vouch-2-by-provider',
-      'transition/vouch',
     ].forEach(transition => {
       const error = serverOnlyTransitionError({ transition });
       expect(error).toBeInstanceOf(Error);
@@ -15,20 +14,21 @@ describe('serverOnlyTransitionError', () => {
     });
   });
 
-  it("refuses the trade's server-only transitions and starting a trade", () => {
+  it("refuses the deal's server-only transitions and starting a deal", () => {
     [
-      'transition/request-trade',
-      'transition/request-changes',
-      'transition/update-offer',
+      'transition/propose',
+      'transition/propose-after-inquiry',
+      'transition/counter-by-provider',
+      'transition/counter-by-customer',
       'transition/accept',
-      'transition/initiate-return',
+      'transition/accept-counter',
     ].forEach(transition => {
       expect(serverOnlyTransitionError({ transition })).not.toBeNull();
     });
     expect(
       serverOnlyTransitionError({
-        transition: 'transition/request-payment',
-        processAlias: 'cardvibe-trade/release-1',
+        transition: 'transition/inquire',
+        processAlias: 'cardvibe-deal/release-1',
       })
     ).not.toBeNull();
   });

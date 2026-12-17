@@ -55,7 +55,7 @@ const createCardListing = (id, { title, player, amount, openToTrade, state, auct
         auctionStartsAt: auctionEndsAt - 7 * 24 * 3600,
         auctionEndsAt,
       }
-    : { listingType: 'sale', open_to_trade: !!openToTrade };
+    : { listingType: 'sale', deal_mode: openToTrade ? 'both' : 'sale' };
   return createListing(
     id,
     {

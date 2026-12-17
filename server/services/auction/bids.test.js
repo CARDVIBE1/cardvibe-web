@@ -45,6 +45,8 @@ describe('placing a bid', () => {
     sharetribe.showListing.mockResolvedValue({ data: openAuction(), included: [auctionSeller()] });
     sharetribe.updateListing.mockResolvedValue({});
     sharetribe.updateUserPrivateData.mockResolvedValue({});
+    sharetribe.queryTransactions.mockResolvedValue({ data: [] });
+    sharetribe.transitionTransaction.mockResolvedValue({});
     initiate = jest.fn().mockResolvedValue({ data: { data: { id: { uuid: 'tx-1' } } } });
     getTrustedSdk.mockResolvedValue({ transactions: { initiate } });
   });
@@ -103,27 +105,43 @@ describe('placing a bid', () => {
     expect(sharetribe.updateUserPrivateData).not.toHaveBeenCalled();
   });
 
-  it('takes no bids while the seller has no payout details', async () => {
-    sharetribe.showListing.mockResolvedValue({
-      data: openAuction(),
-      included: [auctionSeller({ stripeConnected: false })],
-    });
-    await expect(bid(2000)).rejects.toMatchObject({
-      code: 'auction-seller-payouts-missing',
-      status: 409,
-    });
-    expect(sharetribe.showListing).toHaveBeenCalledWith(LISTING_ID, {
-      include: ['author'],
-      'fields.user': ['stripeConnected'],
-    });
+  it('starts no transaction for a bid under the minimum', async () => {
+    await expect(bid(1599)).rejects.toMatchObject({ code: 'auction-bid-too-low' });
     expect(initiate).not.toHaveBeenCalled();
     expect(sharetribe.updateListing).not.toHaveBeenCalled();
   });
 
-  it('starts no transaction for a bid under the minimum', async () => {
-    await expect(bid(1999)).rejects.toMatchObject({ code: 'auction-bid-too-low' });
-    expect(initiate).not.toHaveBeenCalled();
-    expect(sharetribe.updateListing).not.toHaveBeenCalled();
+  it("sets the member's earlier bids aside", async () => {
+    sharetribe.queryTransactions.mockResolvedValue({
+      data: [{ id: { uuid: 'tx-0' } }, { id: { uuid: 'tx-1' } }],
+    });
+    await bid(2000);
+    expect(sharetribe.queryTransactions).toHaveBeenCalledWith(
+      expect.objectContaining({ listingId: LISTING_ID, customerId: 'bidder-1' })
+    );
+    expect(sharetribe.transitionTransaction).toHaveBeenCalledTimes(1);
+    expect(sharetribe.transitionTransaction).toHaveBeenCalledWith({
+      transactionId: 'tx-0',
+      transition: 'transition/supersede-bid',
+    });
+  });
+
+  it('extends an auction for a bid in its last 2 minutes', async () => {
+    const endsSoon = auctionListing({
+      startsAt: STARTED,
+      endsAt: NOW + 60,
+      bids: [{ amount: 1500, at: STARTED + 10, bidder: 'someone-else' }],
+    });
+    sharetribe.showListing.mockResolvedValue({ data: endsSoon, included: [auctionSeller()] });
+    const result = await bid(2000);
+    const newEnd = result.auction.auctionEndsAt;
+    expect(newEnd).toBeGreaterThanOrEqual(NOW + 120);
+    expect(result.auction.auctionBidCount).toBe(2);
+    expect(sharetribe.updateListing).toHaveBeenCalledWith(LISTING_ID, {
+      metadata: result.auction,
+      publicData: { auctionEndsAt: newEnd },
+    });
+    expect(scheduleAuctionEnd).toHaveBeenCalledWith(LISTING_ID, newEnd);
   });
 
   it('tells members without the right to transact', async () => {

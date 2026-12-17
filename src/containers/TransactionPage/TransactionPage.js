@@ -35,9 +35,9 @@ import {
   isInquiryProcess,
   DOWNLOAD_PROCESS_NAME,
   isDownloadProcess,
-  isTradeProcess,
+  isDealProcess,
+  isAuctionProcess as isAuctionProcessName,
 } from '../../transactions/transaction';
-import { tradeIdOfReturn } from '../../util/trades';
 
 import { getMarketplaceEntities } from '../../ducks/marketplaceData.duck';
 import { isScrollingDisabled, manageDisableScrolling } from '../../ducks/ui.duck';
@@ -70,7 +70,7 @@ import TransactionFields from './TransactionFields/TransactionFields.js';
 import ActivityFeed from './ActivityFeed/ActivityFeed';
 import FileAttachments from './FileAttachments/FileAttachments';
 import DisputeModal from './DisputeModal/DisputeModal';
-import TradeSection from './TradeSection/TradeSection';
+import DealSection from './DealSection/DealSection';
 import ReportModal from './ReportModal/ReportModal';
 import RequestChangesModal from './RequestChangesModal/RequestChangesModal';
 import MakeCounterOfferModal from './MakeCounterOfferModal/MakeCounterOfferModal';
@@ -644,18 +644,6 @@ export const TransactionPageComponent = props => {
 
   const showListingImage = requireListingImage(foundListingTypeConfig);
 
-  // CardVibe: a trade's second transaction (T2, on the offered card) has no page of its own; open
-  // the trade (T1) instead. In T2 the roles are the other way round.
-  const returnsTradeId = transaction?.id?.uuid === params.id ? tradeIdOfReturn(transaction) : null;
-  if (returnsTradeId) {
-    return (
-      <NamedRedirect
-        name={isCustomerRole ? 'SaleDetailsPage' : 'OrderDetailsPage'}
-        params={{ id: returnsTradeId }}
-      />
-    );
-  }
-
   if (isDataAvailable && isProviderRole && !isOwnSale) {
     // If the user's user type does not have a provider role set, redirect
     // to 'orders' inbox tab. Otherwise, redirect to 'sales' tab.
@@ -930,10 +918,14 @@ export const TransactionPageComponent = props => {
           }
         />
       }
-      isInquiryProcess={processName === INQUIRY_PROCESS_NAME || isTradeProcess(processName)}
+      isInquiryProcess={
+        processName === INQUIRY_PROCESS_NAME ||
+        isDealProcess(processName) ||
+        isAuctionProcessName(processName)
+      }
       tradeSection={
-        isTradeProcess(processName) ? (
-          <TradeSection transaction={transaction} transactionRole={transactionRole} />
+        isDealProcess(processName) || isAuctionProcessName(processName) ? (
+          <DealSection transaction={transaction} transactionRole={transactionRole} />
         ) : null
       }
       config={config}

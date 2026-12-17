@@ -234,3 +234,19 @@
     width: 241px;
   }
 }
+
+.guidanceTitle {
+  margin: 0 0 8px 0;
+  font-weight: var(--fontWeightSemiBold);
+  color: var(--colorGrey700);
+}
+
+.guidanceList {
+  margin: 0;
+  padding-left: 20px;
+  list-style: disc;
+
+  & li {
+    margin: 0 0 4px 0;
+  }
+}

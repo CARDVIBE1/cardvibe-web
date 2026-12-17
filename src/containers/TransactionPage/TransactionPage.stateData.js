@@ -6,7 +6,7 @@ import {
   NEGOTIATION_PROCESS_NAME,
   DOWNLOAD_PROCESS_NAME,
   AUCTION_PROCESS_NAME,
-  TRADE_PROCESS_NAME,
+  DEAL_PROCESS_NAME,
   resolveLatestProcessName,
 } from '../../transactions/transaction';
 import { getStateDataForBookingProcess } from './TransactionPage.stateDataBooking.js';
@@ -15,7 +15,7 @@ import { getStateDataForPurchaseProcess } from './TransactionPage.stateDataPurch
 import { getStateDataForNegotiationProcess } from './TransactionPage.stateDataNegotiation.js';
 import { getStateDataForDownloadProcess } from './TransactionPage.stateDataDownload.js';
 import { getStateDataForAuctionProcess } from './TransactionPage.stateDataAuction.js';
-import { getStateDataForTradeProcess } from './TransactionPage.stateDataTrade.js';
+import { getStateDataForDealProcess } from './TransactionPage.stateDataDeal.js';
 
 const errorShape = shape({
   type: oneOf(['error']).isRequired,
@@ -174,8 +174,8 @@ export const getStateData = (params, process) => {
     return getStateDataForNegotiationProcess(params, processInfo());
   } else if (processName === AUCTION_PROCESS_NAME) {
     return getStateDataForAuctionProcess(params, processInfo());
-  } else if (processName === TRADE_PROCESS_NAME) {
-    return getStateDataForTradeProcess(params, processInfo());
+  } else if (processName === DEAL_PROCESS_NAME) {
+    return getStateDataForDealProcess(params, processInfo());
   } else {
     return {};
   }

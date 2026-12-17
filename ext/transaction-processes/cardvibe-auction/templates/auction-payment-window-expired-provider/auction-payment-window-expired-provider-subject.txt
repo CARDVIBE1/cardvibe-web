@@ -1,1 +1,0 @@
-{{set-translations (asset "content/email-texts.json")}}{{t "AuctionPaymentWindowExpiredProvider.Subject" "{customerDisplayName} didn't pay for {listingTitle}" listingTitle=transaction.listing.title customerDisplayName=transaction.customer.display-name}}

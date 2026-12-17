@@ -452,7 +452,9 @@ describe('EditListingPage', () => {
 
     // Assert the presence of the default listing fields after selecting both categories
     await waitFor(() => {
-      expect(getByRole('textbox', { name: 'EditListingDetailsForm.title' })).toBeInTheDocument();
+      expect(
+        getByRole('textbox', { name: 'EditListingDetailsForm.CardVibe.titleLabel' })
+      ).toBeInTheDocument();
       //
       expect(
         getByRole('textbox', { name: 'EditListingDetailsForm.description' })
@@ -502,7 +504,9 @@ describe('EditListingPage', () => {
 
       // Tab: panel title
       expect(getByText('EditListingDetailsPanel.createListingTitle')).toBeInTheDocument();
-      expect(getByRole('textbox', { name: 'EditListingDetailsForm.title' })).toBeInTheDocument();
+      expect(
+        getByRole('textbox', { name: 'EditListingDetailsForm.CardVibe.titleLabel' })
+      ).toBeInTheDocument();
       // Check description exists
       expect(
         getByRole('textbox', { name: 'EditListingDetailsForm.description' })
@@ -640,7 +644,9 @@ describe('EditListingPage', () => {
     expect(getByRole('option', { name: 'Sneakers' }).selected).toBe(true);
 
     await waitFor(() => {
-      expect(getByRole('textbox', { name: 'EditListingDetailsForm.title' })).toBeInTheDocument();
+      expect(
+        getByRole('textbox', { name: 'EditListingDetailsForm.CardVibe.titleLabel' })
+      ).toBeInTheDocument();
 
       expect(
         getByRole('textbox', { name: 'EditListingDetailsForm.description' })
@@ -698,9 +704,9 @@ describe('EditListingPage', () => {
       expect(getByText('EditListingDetailsPanel.title')).toBeInTheDocument();
 
       // Tab/form: form title
-      expect(getByRole('textbox', { name: 'EditListingDetailsForm.title' })).toHaveValue(
-        'the listing'
-      );
+      expect(
+        getByRole('textbox', { name: 'EditListingDetailsForm.CardVibe.titleLabel' })
+      ).toHaveValue('the listing');
 
       // Tab/form: description
       expect(getByRole('textbox', { name: 'EditListingDetailsForm.description' })).toHaveValue(
@@ -934,7 +940,7 @@ describe('EditListingPage', () => {
 
       expect(getByText('EditListingPhotosForm.chooseImage')).toBeInTheDocument();
       expect(getByText('EditListingPhotosForm.imageTypes')).toBeInTheDocument();
-      expect(getByText('EditListingPhotosForm.addImagesTip')).toBeInTheDocument();
+      expect(getByText('EditListingPhotosForm.CardVibe.guidanceTitle')).toBeInTheDocument();
       expect(getByText('EditListingWizard.edit.savePhotos')).toBeInTheDocument();
     });
   });
@@ -1295,9 +1301,9 @@ describe('EditListingPage', () => {
       expect(getByText('EditListingDetailsPanel.title')).toBeInTheDocument();
 
       // Tab/form: form title
-      expect(getByRole('textbox', { name: 'EditListingDetailsForm.title' })).toHaveValue(
-        'the listing'
-      );
+      expect(
+        getByRole('textbox', { name: 'EditListingDetailsForm.CardVibe.titleLabel' })
+      ).toHaveValue('the listing');
 
       // Tab/form: description
       expect(getByRole('textbox', { name: 'EditListingDetailsForm.description' })).toHaveValue(
@@ -2485,7 +2491,7 @@ describe('EditListingPage', () => {
 
       expect(getByText('EditListingPhotosForm.chooseImage')).toBeInTheDocument();
       expect(getByText('EditListingPhotosForm.imageTypes')).toBeInTheDocument();
-      expect(getByText('EditListingPhotosForm.addImagesTip')).toBeInTheDocument();
+      expect(getByText('EditListingPhotosForm.CardVibe.guidanceTitle')).toBeInTheDocument();
       expect(getByText('EditListingWizard.edit.savePhotos')).toBeInTheDocument();
     });
   });
@@ -2762,9 +2768,9 @@ describe('EditListingPage', () => {
       expect(getByText('EditListingDetailsPanel.title')).toBeInTheDocument();
 
       // Tab/form: form title
-      expect(getByRole('textbox', { name: 'EditListingDetailsForm.title' })).toHaveValue(
-        'the listing'
-      );
+      expect(
+        getByRole('textbox', { name: 'EditListingDetailsForm.CardVibe.titleLabel' })
+      ).toHaveValue('the listing');
 
       // Tab/form: description
       expect(getByRole('textbox', { name: 'EditListingDetailsForm.description' })).toHaveValue(
@@ -3046,7 +3052,7 @@ describe('EditListingPage', () => {
 
       expect(getByText('EditListingPhotosForm.chooseImage')).toBeInTheDocument();
       expect(getByText('EditListingPhotosForm.imageTypes')).toBeInTheDocument();
-      expect(getByText('EditListingPhotosForm.addImagesTip')).toBeInTheDocument();
+      expect(getByText('EditListingPhotosForm.CardVibe.guidanceTitle')).toBeInTheDocument();
       expect(getByText('EditListingWizard.edit.savePhotos')).toBeInTheDocument();
     });
   });
@@ -3134,9 +3140,9 @@ describe('EditListingPage', () => {
       expect(getByText('EditListingDetailsPanel.title')).toBeInTheDocument();
 
       // Tab/form: form title
-      expect(getByRole('textbox', { name: 'EditListingDetailsForm.title' })).toHaveValue(
-        'the listing'
-      );
+      expect(
+        getByRole('textbox', { name: 'EditListingDetailsForm.CardVibe.titleLabel' })
+      ).toHaveValue('the listing');
 
       // Tab/form: description
       expect(getByRole('textbox', { name: 'EditListingDetailsForm.description' })).toHaveValue(
@@ -3205,7 +3211,9 @@ describe('EditListingPage', () => {
       expect(getByText('EditListingDetailsPanel.createListingTitle')).toBeInTheDocument();
 
       // Tab/form: form title
-      expect(getByRole('textbox', { name: 'EditListingDetailsForm.title' })).toBeInTheDocument();
+      expect(
+        getByRole('textbox', { name: 'EditListingDetailsForm.CardVibe.titleLabel' })
+      ).toBeInTheDocument();
 
       // Tab/form: description
       expect(

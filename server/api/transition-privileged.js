@@ -12,7 +12,6 @@ const {
 } = require('../api-util/negotiation');
 const { sanitizePushPaymentBodyParams } = require('../api-util/pushPaymentMethodValidation');
 const { serverOnlyTransitionError } = require('../api-util/serverOnlyTransitions');
-const { auctionPaymentLineItems, isAuctionTransaction } = require('../services/auction');
 const {
   createCookieTokenStore,
   getSdk,
@@ -135,7 +134,7 @@ module.exports = (req, res) => {
       { skipErrorLogging: true }
     );
   }
-  // Vouches and trades go through /api/vouches and /api/trades, which check them
+  // Vouches and trades go through /api/vouches and /api/deals, which check them
   const refused = serverOnlyTransitionError(bodyParams);
   if (refused) {
     return handleError(res, refused, { skipErrorLogging: true });
@@ -169,21 +168,12 @@ module.exports = (req, res) => {
       const { providerCommission, customerCommission } =
         commissionAsset?.type === 'jsonAsset' ? commissionAsset.attributes.data : {};
 
-      // An auction's winner pays the winning bid, which the server reads from the transaction
-      lineItems = isAuctionTransaction(transaction)
-        ? auctionPaymentLineItems({
-            transaction,
-            listing,
-            orderData,
-            providerCommission,
-            customerCommission,
-          })
-        : transactionLineItems(
-            listing,
-            getFullOrderData(orderData, bodyParams, currency, existingOffers),
-            providerCommission,
-            customerCommission
-          );
+      lineItems = transactionLineItems(
+        listing,
+        getFullOrderData(orderData, bodyParams, currency, existingOffers),
+        providerCommission,
+        customerCommission
+      );
 
       // If the client sends expectedPayinTotal (checkout payment flows), ensure it
       assertExpectedPayinTotal(lineItems, orderData?.expectedPayinTotal);

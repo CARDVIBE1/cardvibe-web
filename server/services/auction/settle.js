@@ -5,6 +5,7 @@ const {
   TRANSITION_PLACE_BID,
   TRANSITION_ACCEPT_BID,
   TRANSITION_DECLINE_BID,
+  TRANSITION_SUPERSEDE_BID,
 } = require('./config');
 const { withListingLock } = require('./lock');
 const { bidOfTransaction } = require('./lineItems');
@@ -25,10 +26,12 @@ const fetchOpenBids = async listingId => {
       lastTransitions: TRANSITION_PLACE_BID,
       page,
       perPage: PAGE_SIZE,
+      include: ['customer'],
     });
     response.data.forEach(tx => {
       bids.push({
         id: tx.id.uuid,
+        customerId: tx.relationships?.customer?.data?.id?.uuid || null,
         amount: bidOfTransaction(tx)?.amount || 0,
         createdAt: new Date(tx.attributes.createdAt).getTime(),
       });
@@ -45,7 +48,8 @@ const transition = (transactionId, transitionName) =>
 /**
  * Ends an auction whose end time has passed: declines the lower bids, accepts the highest
  * (the earliest one when two are equal) and closes the listing. Sharetribe emails the bidders
- * and the seller on these transitions. The winner then has 48 hours to pay.
+ * and the seller on these transitions. The winner then messages the seller within 48 hours to
+ * arrange payment and postage.
  *
  * Safe to run again: the losers are declined before the winner is accepted, so a run that stops
  * half-way picks the same winner next time, and a listing that is already closed is skipped.
@@ -76,8 +80,10 @@ const settleAuction = listingId =>
 
     const failed = [];
     for (const loser of losers) {
+      // The winner's own earlier bids are set aside, without a "you lost" email
+      const isWinners = !!winner?.customerId && loser.customerId === winner.customerId;
       try {
-        await transition(loser.id, TRANSITION_DECLINE_BID);
+        await transition(loser.id, isWinners ? TRANSITION_SUPERSEDE_BID : TRANSITION_DECLINE_BID);
       } catch (e) {
         failed.push(loser.id);
         log.error(e, 'auction-decline-bid-failed', { listingId, transactionId: loser.id });

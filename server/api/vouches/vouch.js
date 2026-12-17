@@ -1,7 +1,7 @@
 const { jsonEndpoint } = require('../../api-util/jsonEndpoint');
 const { getSdk, getTrustedSdk, createCookieTokenStore } = require('../../api-util/sdk');
 const { recordVouch, VouchError, BAD_REQUEST, VOUCH_VALUES } = require('../../services/vouches');
-const { idParam } = require('../trades/endpoint');
+const { idParam } = require('../deals/endpoint');
 
 // POST /api/vouches { transactionId, value: 'vouch' | 'not-vouch' }: the current user vouches or
 // doesn't vouch for the other member of the transaction. Answers { transactionId, value }.

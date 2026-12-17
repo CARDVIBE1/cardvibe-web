@@ -13,6 +13,7 @@ import {
   displayPrice,
   requireListingImage,
   requireListingFiles,
+  requirePayoutDetails,
 } from '../../../util/configHelpers';
 import {
   LISTING_PAGE_PARAM_TYPE_DRAFT,
@@ -107,6 +108,7 @@ const tabsForListingType = (processName, listingTypeConfig) => {
     ['default-negotiation']: [DETAILS, ...locationMaybe, ...pricingMaybe, ...styleOrPhotosTab],
     ['default-inquiry']: [DETAILS, ...locationMaybe, ...pricingMaybe, ...styleOrPhotosTab],
     ['default-download']: [DETAILS, ...locationMaybe, FILES, ...pricingMaybe, ...styleOrPhotosTab],
+    ['cardvibe-deal']: [DETAILS, PRICING_AND_STOCK, ...deliveryMaybe, ...styleOrPhotosTab],
     ['cardvibe-auction']: [DETAILS, AUCTION, ...deliveryMaybe, ...styleOrPhotosTab],
   };
 
@@ -499,9 +501,10 @@ class EditListingWizard extends Component {
       (hasRequirements(stripeAccountData, 'past_due') ||
         hasRequirements(stripeAccountData, 'currently_due'));
 
-    // CardVibe: every listing type needs the seller's payout details before it goes live,
-    // inquiry types included, whatever the listing type's payout setting in Console says.
-    if (stripeConnected && !stripeRequirementsMissing) {
+    // CardVibe: no money moves through CardVibe for cards (members settle deals themselves), so
+    // CardVibe's listing types don't ask for payout details. A type that does still needs them.
+    const isPayoutDetailsRequired = requirePayoutDetails(listingTypeConfig);
+    if (!isPayoutDetailsRequired || (stripeConnected && !stripeRequirementsMissing)) {
       onPublishListingDraft(id);
     } else {
       this.setState({

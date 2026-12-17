@@ -14,14 +14,20 @@ import { isAuctionProcessAlias } from '../transactions/transaction';
  *   - auctionEndsAt: the end time of the auction these bids belong to
  */
 
-// A bid beats the highest bid by at least A$5. The first bid is at least the starting price.
-export const BID_INCREMENT_SUBUNITS = 500;
+// A bid beats the highest bid by at least A$1 below A$50, A$2 from A$50 to A$99.99 and A$5 from
+// A$100. The first bid is at least the starting price. [highest bid below, step], in cents.
+export const BID_STEPS = [[5000, 100], [10000, 200], [Infinity, 500]];
+// A bid in the last 2 minutes moves the end to 2 minutes after the bid
+export const SOFT_CLOSE_SECONDS = 120;
+// How long an auction runs: 24 hours, 3, 5 or 7 days (3 by default)
+export const AUCTION_DURATIONS_SECONDS = [1, 3, 5, 7].map(days => days * 24 * 60 * 60);
+export const DEFAULT_AUCTION_DURATION_SECONDS = 3 * 24 * 60 * 60;
 // The server refuses bids over A$1,000,000 (a guard against typos)
 export const MAX_BID_SUBUNITS = 100000000;
 export const MIN_AUCTION_DURATION_SECONDS = 60 * 60;
 export const MAX_AUCTION_DURATION_SECONDS = 30 * 24 * 60 * 60;
-// The winner has this long to pay
-export const PAYMENT_WINDOW_SECONDS = 48 * 60 * 60;
+// The winner messages the seller within this time to arrange payment and postage
+export const CONTACT_WINDOW_SECONDS = 48 * 60 * 60;
 
 export const AUCTION_PHASE_UNSET = 'unset';
 export const AUCTION_PHASE_UPCOMING = 'upcoming';
@@ -34,6 +40,14 @@ export const AUCTION_PHASE_ENDED = 'ended';
  */
 export const isAuctionListing = listing =>
   isAuctionProcessAlias(listing?.attributes?.publicData?.transactionProcessAlias);
+
+/**
+ * How much a bid must beat the highest bid by.
+ *
+ * @param {number} highest subunits
+ * @returns {number} subunits
+ */
+export const bidStep = highest => BID_STEPS.find(([below]) => highest < below)[1];
 
 const highestOf = bids =>
   bids.reduce((highest, bid) => (bid.amount > highest ? bid.amount : highest), 0) || null;
@@ -58,7 +72,7 @@ export const getAuction = (listing, nowMs = Date.now()) => {
   const bids = isCurrentAuction && Array.isArray(metadata.auctionBids) ? metadata.auctionBids : [];
   const bidCount = isCurrentAuction ? metadata.auctionBidCount || bids.length : 0;
   const highestBid = isCurrentAuction ? metadata.auctionHighestBid || highestOf(bids) : null;
-  const minimumBid = highestBid ? highestBid + BID_INCREMENT_SUBUNITS : price?.amount ?? null;
+  const minimumBid = highestBid ? highestBid + bidStep(highestBid) : price?.amount ?? null;
 
   const now = nowMs / 1000;
   const phase = !hasTimes

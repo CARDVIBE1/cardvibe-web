@@ -1,0 +1,1 @@
+{{set-translations (asset "content/email-texts.json")}}{{#with transaction}}{{t "CardVibeDealCancelledCustomer.Subject" "The deal for {listingTitle} was cancelled" listingTitle=listing.title providerDisplayName=provider.display-name customerDisplayName=customer.display-name}}{{/with}}

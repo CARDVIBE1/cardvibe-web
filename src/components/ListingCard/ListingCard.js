@@ -25,7 +25,7 @@ import {
 } from '../../components';
 
 import { getListingCardTranslations } from './ListingCard.helpers';
-import { isOpenToTrade, SALE_LISTING_TYPE } from '../../util/trades';
+import { dealModeOf, DEAL_MODE_TRADE, DEAL_MODE_BOTH } from '../../util/deals';
 
 import css from './ListingCard.module.css';
 
@@ -70,11 +70,13 @@ const getOfferBadge = (listing, isAuction) => {
   if (isAuction) {
     return { messageId: 'ListingCard.badgeAuction', className: css.badgeAuction };
   }
-  // Sale cards: "Sale or Trade" when the seller opened the card to trades
-  const listingType = listing?.attributes?.publicData?.listingType;
-  return isOpenToTrade(listing)
+  // Sale cards: for sale, for trade, or "Sale or Trade"
+  const mode = dealModeOf(listing);
+  return mode === DEAL_MODE_BOTH
     ? { messageId: 'ListingCard.badgeBoth', className: css.badgeBoth }
-    : listingType === SALE_LISTING_TYPE
+    : mode === DEAL_MODE_TRADE
+    ? { messageId: 'ListingCard.badgeTrade', className: css.badgeTrade }
+    : mode
     ? { messageId: 'ListingCard.badgeSale', className: css.badgeSale }
     : null;
 };

@@ -1,13 +1,14 @@
 /**
- * Auctions: a seller lists a card with a starting price and start and end times; members bid
- * once each, in steps of at least A$5; when the auction ends the highest bid wins and the winner
- * has 48 hours to pay. Each bid is a transaction on the cardvibe-auction process.
+ * Auctions: a seller lists a card with a starting price and a start and end time; members bid as
+ * often as they like, in steps that grow with the bid (A$1, A$2, A$5); a bid in the last 2
+ * minutes extends the auction. When it ends the highest bid wins, and the winner and the seller
+ * arrange payment and postage themselves, then confirm the deal and vouch (as in a deal). Each
+ * bid is a transaction on the cardvibe-auction process.
  */
 const { AuctionError, apiError } = require('./errors');
 const { placeBid } = require('./bids');
 const { settleAuction } = require('./settle');
 const { startAuctionJob } = require('./jobs');
-const { auctionPaymentLineItems } = require('./lineItems');
 const { isAuctionListing, isAuctionTransaction } = require('./policy');
 
 /**
@@ -28,7 +29,6 @@ module.exports = {
   placeBid,
   settleAuction,
   startAuctionJob,
-  auctionPaymentLineItems,
   assertNotAuctionListing,
   isAuctionTransaction,
 };

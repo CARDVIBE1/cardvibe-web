@@ -317,7 +317,7 @@ describe('listing config', () => {
       ]);
     });
 
-    it('adds the listing types defined in code (auction) after the hosted ones', () => {
+    it('adds the listing types defined in code (sale, auction) after the hosted ones', () => {
       const purchaseTx = {
         process: 'default-purchase',
         alias: 'default-purchase/release-1',
@@ -330,22 +330,30 @@ describe('listing config', () => {
         },
         { listing: {} }
       );
-      expect(resolved.listingTypes.map(lt => lt.listingType)).toEqual(['sell', 'auction']);
+      expect(resolved.listingTypes.map(lt => lt.listingType)).toEqual(['sell', 'sale', 'auction']);
       expect(resolved.listingTypes[1].transactionType).toEqual({
+        process: 'cardvibe-deal',
+        alias: 'cardvibe-deal/release-1',
+        unitType: 'item',
+      });
+      expect(resolved.listingTypes[2].transactionType).toEqual({
         process: 'cardvibe-auction',
         alias: 'cardvibe-auction/release-1',
         unitType: 'item',
       });
+      // No money moves through CardVibe: no payout details
+      expect(resolved.listingTypes[1].defaultListingFields.payoutDetails).toBe(false);
+      expect(resolved.listingTypes[2].defaultListingFields.payoutDetails).toBe(false);
 
-      // A hosted listing type with the same id wins
-      const withHostedAuction = listingConfig.resolve(
+      // A code listing type replaces a hosted one with the same id
+      const withHostedSale = listingConfig.resolve(
         {
-          listingTypes: [{ listingType: 'auction', label: 'Hosted', transactionType: purchaseTx }],
+          listingTypes: [{ listingType: 'sale', label: 'Hosted', transactionType: purchaseTx }],
           listingFields: [],
         },
         { listing: {} }
       );
-      expect(withHostedAuction.listingTypes.map(lt => lt.label)).toEqual(['Hosted']);
+      expect(withHostedSale.listingTypes.map(lt => lt.label)).toEqual(['Sale', 'Auction']);
     });
 
     it('warns and drops listing types with invalid ids or empty labels', () => {

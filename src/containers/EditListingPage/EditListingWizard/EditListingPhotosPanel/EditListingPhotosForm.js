@@ -491,9 +491,19 @@ export const EditListingPhotosForm = props => {
               uploadImageError={uploadImageError}
             />
 
-            <p className={css.tip}>
-              <FormattedMessage id="EditListingPhotosForm.addImagesTip" />
-            </p>
+            {/* CardVibe: what photos to take, in place of the template's generic tip */}
+            <div className={css.tip}>
+              <p className={css.guidanceTitle}>
+                <FormattedMessage id="EditListingPhotosForm.CardVibe.guidanceTitle" />
+              </p>
+              <ul className={css.guidanceList}>
+                {['front', 'back', 'corners', 'flaws', 'slab'].map(item => (
+                  <li key={item}>
+                    <FormattedMessage id={`EditListingPhotosForm.CardVibe.guidance.${item}`} />
+                  </li>
+                ))}
+              </ul>
+            </div>
 
             <div className={css.submitSection}>
               <PublishListingError error={publishListingError} />

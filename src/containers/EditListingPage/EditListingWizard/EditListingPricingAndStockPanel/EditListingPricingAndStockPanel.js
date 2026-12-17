@@ -106,10 +106,12 @@ const EditListingPricingAndStockPanel = props => {
 
   // Don't render the form if the assigned currency is different from the marketplace currency
   // or if transaction process is incompatible with selected currency
+  // CardVibe: card deals don't pay through Stripe, so any currency with known subunits is fine
+  // for them; processes with Stripe checkout still need a Stripe currency.
   const isStripeCompatibleCurrency = isValidCurrencyForTransactionProcess(
     transactionProcessAlias,
     marketplaceCurrency,
-    'stripe'
+    null
   );
   const priceCurrencyValid = !isStripeCompatibleCurrency
     ? false

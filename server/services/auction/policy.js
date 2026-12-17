@@ -1,4 +1,9 @@
-const { AUCTION_PROCESS_NAME, BID_INCREMENT_SUBUNITS, MAX_BID_SUBUNITS } = require('./config');
+const {
+  AUCTION_PROCESS_NAME,
+  BID_STEPS,
+  MAX_BID_SUBUNITS,
+  SOFT_CLOSE_SECONDS,
+} = require('./config');
 const { AuctionError } = require('./errors');
 
 /**
@@ -65,25 +70,59 @@ const highestBidAmount = bids =>
   bids.reduce((highest, bid) => (bid.amount > highest ? bid.amount : highest), 0) || null;
 
 /**
- * The lowest bid the auction takes now: the starting price, or the highest bid plus A$5.
+ * How much a bid must beat the highest bid by: A$1 below A$50, A$2 from A$50 to A$99.99, A$5
+ * from A$100.
+ *
+ * @param {number} highest subunits
+ * @returns {number} subunits
+ */
+const bidStep = highest => BID_STEPS.find(([below]) => highest < below)[1];
+
+/**
+ * The lowest bid the auction takes now: the starting price, or the highest bid plus its step.
+ * E.g. A$49.99 -> A$50.99, A$50 -> A$52, A$99.99 -> A$101.99, A$100 -> A$105.
  *
  * @param {Object} listing
  * @returns {number} subunits
  */
 const minimumBidAmount = listing => {
   const highest = highestBidAmount(currentBids(listing));
-  return highest ? highest + BID_INCREMENT_SUBUNITS : listing?.attributes?.price?.amount;
+  return highest ? highest + bidStep(highest) : listing?.attributes?.price?.amount;
 };
+
+/**
+ * The bidder key of the highest bid (the earliest of equal ones), null when there are no bids.
+ *
+ * @param {Array<Object>} bids oldest first
+ * @returns {string|null}
+ */
+const highestBidder = bids => {
+  const highest = highestBidAmount(bids);
+  const top = highest ? bids.find(bid => bid.amount === highest) : null;
+  return top ? top.bidder : null;
+};
+
+/**
+ * The auction's end after a bid at `now`: a bid in the last 2 minutes moves the end to 2 minutes
+ * after the bid, so nobody wins by bidding in the final second.
+ *
+ * @param {number} endsAt unix seconds
+ * @param {number} now unix seconds
+ * @returns {number} unix seconds
+ */
+const endAfterBid = (endsAt, now) =>
+  endsAt - now < SOFT_CLOSE_SECONDS ? now + SOFT_CLOSE_SECONDS : endsAt;
 
 /**
  * The listing metadata of an auction with these bids.
  *
  * @param {Object} listing
  * @param {Array<Object>} bids oldest first
+ * @param {number} [endsAt] the end time, when a bid moved it; the listing's otherwise
  * @returns {Object} { auctionEndsAt, auctionBids, auctionBidCount, auctionHighestBid }
  */
-const auctionMetadata = (listing, bids) => ({
-  auctionEndsAt: listing.attributes.publicData.auctionEndsAt,
+const auctionMetadata = (listing, bids, endsAt = listing.attributes.publicData.auctionEndsAt) => ({
+  auctionEndsAt: endsAt,
   auctionBids: bids,
   auctionBidCount: bids.length,
   auctionHighestBid: highestBidAmount(bids),
@@ -100,10 +139,9 @@ const auctionMetadata = (listing, bids) => ({
  * @param {string} params.bidderKey the bidder's key on this listing
  * @param {number} params.amount subunits
  * @param {number} params.now unix seconds
- * @param {boolean} params.sellerCanBePaid whether the seller has payout details (a Stripe account)
  * @returns {Array<Object>} The current bids
  */
-const checkBid = ({ listing, authorId, bidderId, bidderKey, amount, now, sellerCanBePaid }) => {
+const checkBid = ({ listing, authorId, bidderId, bidderKey, amount, now }) => {
   if (!Number.isInteger(amount) || amount <= 0 || amount > MAX_BID_SUBUNITS) {
     throw new AuctionError('auction-bad-request', 400);
   }
@@ -131,12 +169,9 @@ const checkBid = ({ listing, authorId, bidderId, bidderKey, amount, now, sellerC
   if (now >= endsAt) {
     throw conflict('auction-ended');
   }
-  // The winner pays the seller through Stripe, so bids wait for the seller's payout details
-  if (!sellerCanBePaid) {
-    throw conflict('auction-seller-payouts-missing');
-  }
-  if (bids.some(bid => bid.bidder === bidderKey)) {
-    throw conflict('auction-already-bid');
+  // Members bid as often as they like, but not against their own highest bid
+  if (highestBidder(bids) === bidderKey) {
+    throw conflict('auction-already-highest');
   }
   const minimumBid = minimumBidAmount(listing);
   if (amount < minimumBid) {
@@ -164,7 +199,10 @@ module.exports = {
   auctionTimes,
   currentBids,
   highestBidAmount,
+  bidStep,
   minimumBidAmount,
+  highestBidder,
+  endAfterBid,
   auctionMetadata,
   checkBid,
   rankBids,

@@ -57,26 +57,26 @@ describe('CardSidebarFilters', () => {
     fireEvent.click(screen.getByRole('button', { name: 'CardSearchFilters.forSale' }));
     expect(onUpdateFilters).toHaveBeenLastCalledWith({
       pub_listingType: 'sale',
-      pub_open_to_trade: null,
+      pub_deal_mode: 'sale,both',
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'CardSearchFilters.forTrade' }));
     expect(onUpdateFilters).toHaveBeenLastCalledWith({
       pub_listingType: 'sale',
-      pub_open_to_trade: 'true',
+      pub_deal_mode: 'trade,both',
     });
 
     fireEvent.click(screen.getByRole('button', { name: 'CardSearchFilters.auctions' }));
     expect(onUpdateFilters).toHaveBeenLastCalledWith({
       pub_listingType: 'auction',
-      pub_open_to_trade: null,
+      pub_deal_mode: null,
     });
   });
 
   it('marks the chosen listing type and clears it', () => {
     const onUpdateFilters = renderSidebar({
       pub_listingType: 'sale',
-      pub_open_to_trade: 'true',
+      pub_deal_mode: 'trade,both',
     });
 
     expect(screen.getByRole('button', { name: 'CardSearchFilters.forTrade' })).toHaveAttribute(
@@ -91,7 +91,7 @@ describe('CardSidebarFilters', () => {
     fireEvent.click(screen.getByRole('button', { name: 'FilterPlain.clear' }));
     expect(onUpdateFilters).toHaveBeenCalledWith({
       pub_listingType: null,
-      pub_open_to_trade: null,
+      pub_deal_mode: null,
     });
   });
 
@@ -197,7 +197,7 @@ describe('CardSearchBar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'CardSearchFilters.auctions' }));
     expect(onUpdateFilters).toHaveBeenCalledWith({
       pub_listingType: 'auction',
-      pub_open_to_trade: null,
+      pub_deal_mode: null,
     });
   });
 });

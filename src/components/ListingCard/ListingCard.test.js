@@ -78,7 +78,7 @@ describe('ListingCard', () => {
       };
     };
 
-    const cardListing = (listingType, openToTrade) =>
+    const cardListing = (listingType, dealMode) =>
       createListing(
         'listing1',
         {
@@ -87,7 +87,7 @@ describe('ListingCard', () => {
           publicData: {
             player: 'LeBron James Silver',
             listingType,
-            open_to_trade: openToTrade,
+            deal_mode: dealMode,
             state: 'nsw',
           },
         },
@@ -95,7 +95,7 @@ describe('ListingCard', () => {
       );
 
     it('shows the player, how the card is offered and the seller state', () => {
-      render(<ListingCard listing={cardListing('sale', false)} showCardDetails />, {
+      render(<ListingCard listing={cardListing('sale', 'sale')} showCardDetails />, {
         config: getConfigWithStateField(),
       });
 
@@ -107,10 +107,16 @@ describe('ListingCard', () => {
       expect(screen.queryByText('ListingCard.author')).not.toBeInTheDocument();
     });
 
-    it('labels sale cards open to trades as Sale or Trade', () => {
-      render(<ListingCard listing={cardListing('sale', true)} showCardDetails />);
+    it('labels sale cards by how they can be exchanged', () => {
+      const { unmount } = render(
+        <ListingCard listing={cardListing('sale', 'both')} showCardDetails />
+      );
       expect(screen.getByText('ListingCard.badgeBoth')).toBeInTheDocument();
       expect(screen.queryByText('ListingCard.badgeSale')).not.toBeInTheDocument();
+      unmount();
+
+      render(<ListingCard listing={cardListing('sale', 'trade')} showCardDetails />);
+      expect(screen.getByText('ListingCard.badgeTrade')).toBeInTheDocument();
     });
 
     it('leaves out the badge and state when they are unknown', () => {

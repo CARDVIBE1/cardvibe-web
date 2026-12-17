@@ -38,13 +38,12 @@ import {
   isDownloadProcess,
   resolveLatestProcessName,
   isAuctionProcess,
+  isDealProcess,
 } from '../../transactions/transaction';
 
 import { ModalInMobile, PrimaryButton, AvatarSmall, H1, H2 } from '../../components';
 import PriceVariantPicker from './PriceVariantPicker/PriceVariantPicker';
 import SubmitFinePrint from './SubmitFinePrint/SubmitFinePrint';
-
-import { isOpenToTrade } from '../../util/trades';
 
 import css from './OrderPanel.module.css';
 
@@ -67,8 +66,8 @@ const InquiryWithoutPaymentForm = loadable(() =>
     /* webpackChunkName: "InquiryWithoutPaymentForm" */ './InquiryWithoutPaymentForm/InquiryWithoutPaymentForm'
   )
 );
-const TradeRequestForm = loadable(() =>
-  import(/* webpackChunkName: "TradeRequestForm" */ './TradeRequestForm/TradeRequestForm')
+const DealPanel = loadable(() =>
+  import(/* webpackChunkName: "DealPanel" */ './DealPanel/DealPanel')
 );
 const ProductOrderForm = loadable(() =>
   import(/* webpackChunkName: "ProductOrderForm" */ './ProductOrderForm/ProductOrderForm')
@@ -373,7 +372,10 @@ const OrderPanel = props => {
   const isNegotiation = isNegotiationProcess(processName);
   const isDownload = isDownloadProcess(processName);
   const isAuction = isAuctionProcess(processName);
-  const isPaymentProcess = isBooking || isPurchase || isNegotiation || isDownload || isAuction;
+  // CardVibe deals: no payment, but a price (the card's value)
+  const isDeal = isDealProcess(processName);
+  const isPaymentProcess =
+    isBooking || isPurchase || isNegotiation || isDownload || isAuction || isDeal;
 
   const showPriceMissing = isPaymentProcess && !isNegotiation && !price;
   const showInvalidCurrency =
@@ -397,7 +399,7 @@ const OrderPanel = props => {
   // which you should include when making API calls.
   const shouldHavePurchase = isPurchase && lineItemUnitType === LINE_ITEM_ITEM;
   const currentStock = listing.currentStock?.attributes?.quantity;
-  const isOutOfStock = shouldHavePurchase && !isClosed && currentStock === 0;
+  const isOutOfStock = (shouldHavePurchase || isDeal) && !isClosed && currentStock === 0;
 
   // Show form only when stock is fully loaded. This avoids "Out of stock" UI by
   // default before all data has been downloaded.
@@ -405,8 +407,8 @@ const OrderPanel = props => {
     mounted && shouldHavePurchase && !isClosed && typeof currentStock === 'number';
 
   const showDownloadForm = mounted && !isClosed && isDownload;
-  // CardVibe: a sale card the seller opened to trades can also be traded for one of the member's
-  const showTradeRequestForm = showProductOrderForm && isOpenToTrade(listing);
+  // CardVibe: buy, make an offer or propose a trade, as the seller allows
+  const showDealPanel = mounted && isDeal && !isClosed && typeof currentStock === 'number';
   // Auctions show their bids even after they have ended and the listing is closed
   const showAuctionPanel = mounted && isAuction;
   const isAuctionLive = showAuctionPanel && getAuction(listing).phase === AUCTION_PHASE_LIVE;
@@ -551,6 +553,13 @@ const OrderPanel = props => {
             payoutDetailsWarning={payoutDetailsWarning}
             sectionHeadingAs={sectionHeadingAs}
           />
+        ) : showDealPanel ? (
+          <DealPanel
+            listing={listing}
+            isOwnListing={isOwnListing}
+            currentStock={currentStock}
+            onContactUser={onContactUser}
+          />
         ) : showBookingFixedDurationForm ? (
           <BookingFixedDurationForm
             seatsEnabled={seatsEnabled}
@@ -637,17 +646,10 @@ const OrderPanel = props => {
             payoutDetailsWarning={payoutDetailsWarning}
             isOwnListing={isOwnListing}
           />
-        ) : !isKnownProcess ? (
+        ) : isDeal ? null : !isKnownProcess ? (
           <p className={css.errorSidebar}>
             <FormattedMessage id="OrderPanel.unknownTransactionProcess" />
           </p>
-        ) : null}
-        {showTradeRequestForm ? (
-          <TradeRequestForm
-            listing={listing}
-            isOwnListing={isOwnListing}
-            currentStock={currentStock}
-          />
         ) : null}
       </ModalInMobile>
       <div className={css.openOrderForm}>
@@ -694,8 +696,8 @@ const OrderPanel = props => {
               <FormattedMessage id="OrderPanel.ctaButtonMessageBooking" />
             ) : isOutOfStock ? (
               <FormattedMessage id="OrderPanel.ctaButtonMessageNoStock" />
-            ) : isPurchase && isOpenToTrade(listing) ? (
-              <FormattedMessage id="OrderPanel.ctaButtonMessagePurchaseOrTrade" />
+            ) : isDeal ? (
+              <FormattedMessage id="OrderPanel.ctaButtonMessageDeal" />
             ) : isPurchase ? (
               <FormattedMessage id="OrderPanel.ctaButtonMessagePurchase" />
             ) : showNegotiationForm ? (

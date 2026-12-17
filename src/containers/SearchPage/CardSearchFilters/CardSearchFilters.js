@@ -3,12 +3,19 @@ import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../../util/reactIntl';
 import { AUCTION_LISTING_TYPE } from '../../../config/listing/codeListingTypes';
-import { SALE_LISTING_TYPE, OPEN_TO_TRADE_KEY } from '../../../util/trades';
+import {
+  SALE_LISTING_TYPE,
+  DEAL_MODE_KEY,
+  DEAL_MODE_SALE,
+  DEAL_MODE_TRADE,
+  DEAL_MODE_BOTH,
+} from '../../../util/deals';
 
 import css from './CardSearchFilters.module.css';
 
-// Sale cards the seller opened to trades (search schema set with flex-cli)
-const OPEN_TO_TRADE_PARAM = `pub_${OPEN_TO_TRADE_KEY}`;
+// How a sale card can be exchanged (search schema set with flex-cli). Values separated by commas
+// match any of them.
+const DEAL_MODE_PARAM = `pub_${DEAL_MODE_KEY}`;
 
 // Categories with an icon button, in the order of CardVibe's design
 const FEATURED_CATEGORY_IDS = ['nba', 'afl', 'nrl', 'nfl', 'pokemon', 'f1-motorsport'];
@@ -19,34 +26,40 @@ const CLEAR_CATEGORY = {
   pub_categoryLevel3: null,
 };
 
-// All listings, or cards for sale, for trade or at auction. "Both" counts as for sale and for trade
+// All listings, or cards for sale, for trade or at auction. "Sale or Trade" counts as both
 const LISTING_KINDS = [
   {
     key: 'all',
     messageId: 'CardSearchFilters.all',
-    params: { pub_listingType: null, [OPEN_TO_TRADE_PARAM]: null },
+    params: { pub_listingType: null, [DEAL_MODE_PARAM]: null },
   },
   {
     key: 'sale',
     messageId: 'CardSearchFilters.forSale',
-    params: { pub_listingType: SALE_LISTING_TYPE, [OPEN_TO_TRADE_PARAM]: null },
+    params: {
+      pub_listingType: SALE_LISTING_TYPE,
+      [DEAL_MODE_PARAM]: `${DEAL_MODE_SALE},${DEAL_MODE_BOTH}`,
+    },
   },
   {
     key: 'trade',
     messageId: 'CardSearchFilters.forTrade',
-    params: { pub_listingType: SALE_LISTING_TYPE, [OPEN_TO_TRADE_PARAM]: 'true' },
+    params: {
+      pub_listingType: SALE_LISTING_TYPE,
+      [DEAL_MODE_PARAM]: `${DEAL_MODE_TRADE},${DEAL_MODE_BOTH}`,
+    },
   },
   {
     key: 'auctions',
     messageId: 'CardSearchFilters.auctions',
-    params: { pub_listingType: AUCTION_LISTING_TYPE, [OPEN_TO_TRADE_PARAM]: null },
+    params: { pub_listingType: AUCTION_LISTING_TYPE, [DEAL_MODE_PARAM]: null },
   },
 ];
 const ALL_LISTINGS = LISTING_KINDS[0].params;
 
 const isListingKindActive = (kind, urlQueryParams) =>
   kind.params.pub_listingType === (urlQueryParams.pub_listingType || null) &&
-  kind.params[OPEN_TO_TRADE_PARAM] === (urlQueryParams[OPEN_TO_TRADE_PARAM] || null);
+  kind.params[DEAL_MODE_PARAM] === (urlQueryParams[DEAL_MODE_PARAM] || null);
 
 /**
  * The sidebar's listing type buttons stand in for the template's listing type filter, so the
@@ -176,7 +189,7 @@ export const CardSidebarFilters = props => {
   if (!showListingTypes) {
     return null;
   }
-  const isKindSelected = !!(urlQueryParams.pub_listingType || urlQueryParams[OPEN_TO_TRADE_PARAM]);
+  const isKindSelected = !!(urlQueryParams.pub_listingType || urlQueryParams[DEAL_MODE_PARAM]);
 
   return (
     <div className={classNames(css.section, className)}>

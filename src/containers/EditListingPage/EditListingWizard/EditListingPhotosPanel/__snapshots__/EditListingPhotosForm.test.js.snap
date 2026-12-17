@@ -61,13 +61,46 @@ exports[`EditListingPhotosForm matches snapshot 1`] = `
         </div>
       </div>
     </div>
-    <p
+    <div
       class="tip"
     >
-      <span>
-        EditListingPhotosForm.addImagesTip
-      </span>
-    </p>
+      <p
+        class="guidanceTitle"
+      >
+        <span>
+          EditListingPhotosForm.CardVibe.guidanceTitle
+        </span>
+      </p>
+      <ul
+        class="guidanceList"
+      >
+        <li>
+          <span>
+            EditListingPhotosForm.CardVibe.guidance.front
+          </span>
+        </li>
+        <li>
+          <span>
+            EditListingPhotosForm.CardVibe.guidance.back
+          </span>
+        </li>
+        <li>
+          <span>
+            EditListingPhotosForm.CardVibe.guidance.corners
+          </span>
+        </li>
+        <li>
+          <span>
+            EditListingPhotosForm.CardVibe.guidance.flaws
+          </span>
+        </li>
+        <li>
+          <span>
+            EditListingPhotosForm.CardVibe.guidance.slab
+          </span>
+        </li>
+      </ul>
+    </div>
     <div
       class="submitSection"
     >

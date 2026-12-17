@@ -24,9 +24,9 @@ import {
   FieldTextInput,
   Heading,
   CustomExtendedDataField,
-  FieldCheckbox,
 } from '../../../../components';
-import { SALE_LISTING_TYPE, OPEN_TO_TRADE_KEY } from '../../../../util/trades';
+import { SALE_LISTING_TYPE, DEAL_MODE_KEY, DEAL_MODES } from '../../../../util/deals';
+import { CONDITION_KEY, isFieldForCondition } from '../../../../util/cardFields';
 
 import css from './EditListingDetailsForm.module.css';
 
@@ -248,7 +248,7 @@ const FieldSelectCategory = props => {
 
 // Add collect data for listing fields (both publicData and privateData) based on configuration
 const AddListingFields = props => {
-  const { listingType, listingFieldsConfig, selectedCategories, formId, intl } = props;
+  const { listingType, listingFieldsConfig, selectedCategories, condition, formId, intl } = props;
   const targetCategoryIds = Object.values(selectedCategories);
 
   const fields = listingFieldsConfig.reduce((pickedFields, fieldConfig) => {
@@ -259,8 +259,14 @@ const AddListingFields = props => {
     const isProviderScope = ['public', 'private'].includes(scope);
     const isTargetListingType = isFieldForListingType(listingType, fieldConfig);
     const isTargetCategory = isFieldForCategory(targetCategoryIds, fieldConfig);
+    // CardVibe: grading details only for graded cards
+    const isTargetCondition = isFieldForCondition(key, condition);
 
-    return isKnownSchemaType && isProviderScope && isTargetListingType && isTargetCategory
+    return isKnownSchemaType &&
+      isProviderScope &&
+      isTargetListingType &&
+      isTargetCategory &&
+      isTargetCondition
       ? [
           ...pickedFields,
           <CustomExtendedDataField
@@ -314,8 +320,8 @@ const getListingTypeConfig = (config, listingType) => {
 const EditListingDetailsForm = props => (
   <FinalForm
     {...props}
-    // The panel rebuilds initialValues on every render (open_to_trade is a new array each time):
-    // compare by value so the form doesn't reset what the seller just picked
+    // The panel rebuilds initialValues on every render: compare by value so the form doesn't
+    // reset what the seller just picked
     initialValuesEqual={isEqual}
     mutators={{ ...arrayMutators }}
     render={formRenderProps => {
@@ -432,9 +438,9 @@ const EditListingDetailsForm = props => (
               name="title"
               className={css.title}
               type="text"
-              label={intl.formatMessage({ id: 'EditListingDetailsForm.title' })}
+              label={intl.formatMessage({ id: 'EditListingDetailsForm.CardVibe.titleLabel' })}
               placeholder={intl.formatMessage({
-                id: 'EditListingDetailsForm.titlePlaceholder',
+                id: 'EditListingDetailsForm.CardVibe.titlePlaceholder',
               })}
               maxLength={TITLE_MAX_LENGTH}
               validate={composeValidators(required(titleRequiredMessage), maxLength60Message)}
@@ -465,23 +471,29 @@ const EditListingDetailsForm = props => (
               listingType={listingType}
               listingFieldsConfig={listingFieldsConfig}
               selectedCategories={pickSelectedCategories(values)}
+              condition={values?.[`pub_${CONDITION_KEY}`]}
               formId={formId}
               intl={intl}
             />
           )}
 
           {listingType === SALE_LISTING_TYPE && (
-            <FieldCheckbox
-              id={`${formId}${OPEN_TO_TRADE_KEY}`}
+            <FieldSelect
+              id={`${formId}${DEAL_MODE_KEY}`}
               className={css.openToTrade}
-              name={OPEN_TO_TRADE_KEY}
-              value="true"
-              label={intl.formatMessage({ id: 'EditListingDetailsForm.openToTradeLabel' })}
-            />
+              name={DEAL_MODE_KEY}
+              label={intl.formatMessage({ id: 'EditListingDetailsForm.dealModeLabel' })}
+            >
+              {DEAL_MODES.map(mode => (
+                <option key={mode} value={mode}>
+                  {intl.formatMessage({ id: `EditListingDetailsForm.dealMode.${mode}` })}
+                </option>
+              ))}
+            </FieldSelect>
           )}
           {listingType === SALE_LISTING_TYPE && (
             <p className={css.openToTradeHelp}>
-              <FormattedMessage id="EditListingDetailsForm.openToTradeHelp" />
+              <FormattedMessage id="EditListingDetailsForm.dealModeHelp" />
             </p>
           )}
 

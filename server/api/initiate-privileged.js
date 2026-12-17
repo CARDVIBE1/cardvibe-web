@@ -62,7 +62,7 @@ module.exports = (req, res) => {
   } catch (e) {
     return handleError(res, e, { skipErrorLogging: true });
   }
-  // Vouches and trades go through /api/vouches and /api/trades, which check them
+  // Vouches and trades go through /api/vouches and /api/deals, which check them
   const refused = serverOnlyTransitionError(bodyParams);
   if (refused) {
     return handleError(res, refused, { skipErrorLogging: true });

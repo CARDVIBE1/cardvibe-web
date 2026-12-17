@@ -4,7 +4,12 @@ import classNames from 'classnames';
 // Import configs and util modules
 import { FormattedMessage } from '../../../../util/reactIntl';
 import { LISTING_STATE_DRAFT } from '../../../../util/types';
-import { getAuction, AUCTION_PHASE_ENDED } from '../../../../util/auction';
+import {
+  getAuction,
+  AUCTION_PHASE_ENDED,
+  AUCTION_DURATIONS_SECONDS,
+  DEFAULT_AUCTION_DURATION_SECONDS,
+} from '../../../../util/auction';
 
 // Import shared components
 import { H3, ListingLink } from '../../../../components';
@@ -13,6 +18,8 @@ import { H3, ListingLink } from '../../../../components';
 import EditListingAuctionForm, {
   fromDateTimeInputValue,
   toDateTimeInputValue,
+  endsAtOf,
+  KEEP_END,
 } from './EditListingAuctionForm';
 import css from './EditListingAuctionPanel.module.css';
 
@@ -23,18 +30,26 @@ const getInitialValues = listing => {
   const { auctionStartsAt, auctionEndsAt } = publicData || {};
   // A new auction starts now (rounded up to the next 5 minutes) unless the seller picks a time
   const nextFiveMinutes = Math.ceil(Date.now() / FIVE_MINUTES_MS) * FIVE_MINUTES_MS;
+  // An auction that already has times keeps its end unless the seller picks a duration
+  const hasTimes = Number.isInteger(auctionStartsAt) && Number.isInteger(auctionEndsAt);
+  const savedDuration = hasTimes ? auctionEndsAt - auctionStartsAt : null;
+  const duration = !hasTimes
+    ? `${DEFAULT_AUCTION_DURATION_SECONDS}`
+    : AUCTION_DURATIONS_SECONDS.includes(savedDuration)
+    ? `${savedDuration}`
+    : KEEP_END;
   return {
     price,
     startsAt: toDateTimeInputValue(
       Number.isInteger(auctionStartsAt) ? auctionStartsAt : Math.floor(nextFiveMinutes / 1000)
     ),
-    endsAt: toDateTimeInputValue(auctionEndsAt),
+    duration,
   };
 };
 
 /**
- * The Auction tab of the listing wizard: the starting price and the auction's start and end
- * times. Once bids are placed, these can't change until the auction has ended; then the seller
+ * The Auction tab of the listing wizard: the starting price, when the auction starts and how
+ * long it runs (24 hours, 3, 5 or 7 days; 3 days by default). Once bids are placed, these can't change until the auction has ended; then the seller
  * can set new times to run it again.
  *
  * @component
@@ -101,12 +116,13 @@ const EditListingAuctionPanel = props => {
         className={css.form}
         initialValues={initialValues}
         onSubmit={values => {
-          const { price, startsAt, endsAt } = values;
+          const { price, startsAt } = values;
+          const savedEndsAt = listing?.attributes?.publicData?.auctionEndsAt;
           const updateValues = {
             price,
             publicData: {
               auctionStartsAt: fromDateTimeInputValue(startsAt),
-              auctionEndsAt: fromDateTimeInputValue(endsAt),
+              auctionEndsAt: endsAtOf(values, Number.isInteger(savedEndsAt) ? savedEndsAt : null),
             },
           };
           // Keep the submitted values in the form while the listing is saved
@@ -116,7 +132,11 @@ const EditListingAuctionPanel = props => {
         marketplaceCurrency={marketplaceCurrency}
         listingMinimumPriceSubUnits={listingMinimumPriceSubUnits}
         isLocked={isLocked}
-        savedEndsAt={toDateTimeInputValue(listing?.attributes?.publicData?.auctionEndsAt)}
+        savedEndsAt={
+          Number.isInteger(listing?.attributes?.publicData?.auctionEndsAt)
+            ? listing.attributes.publicData.auctionEndsAt
+            : null
+        }
         saveActionMsg={submitButtonText}
         disabled={disabled}
         ready={ready}

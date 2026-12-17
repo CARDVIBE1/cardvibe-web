@@ -1,434 +1,297 @@
-;; Auction process for CARDVIBE.
+;; Auction process for CARDVIBE. No money moves through CardVibe.
 ;;
 ;; Each bid is its own transaction. The server places it (privileged: the server sets the bid
-;; amount as the line item) and, when the auction ends, accepts the highest bid and declines the
-;; rest with operator transitions. The winner then has 48 hours to pay on the same transaction.
-;; From payment onwards the process follows default-purchase, without stock reservations: an
-;; auction listing is closed by the server when the auction ends.
+;; amount as the line item); a member who bids again has their earlier bid set aside. When the
+;; auction ends the server accepts the highest bid and declines the rest with operator
+;; transitions. The winner and the seller then arrange payment and postage in the conversation,
+;; confirm the deal and vouch, as in cardvibe-deal.
 {:format :v3,
  :transitions
- [{:name :transition/place-bid,
-   :actor :actor.role/customer,
-   :privileged? true,
-   :actions [{:name :action/privileged-set-line-items}],
+ [{:name :transition/place-bid
+   :actor :actor.role/customer
+   :privileged? true
+   :actions [{:name :action/privileged-set-line-items}]
    :to :state/bid-placed}
-  {:name :transition/accept-bid,
-   :actor :actor.role/operator,
-   :actions [],
-   :from :state/bid-placed,
+  {:name :transition/supersede-bid
+   :actor :actor.role/operator
+   :actions []
+   :from :state/bid-placed
+   :to :state/bid-superseded}
+  {:name :transition/accept-bid
+   :actor :actor.role/operator
+   :actions []
+   :from :state/bid-placed
    :to :state/bid-accepted}
-  {:name :transition/decline-bid,
-   :actor :actor.role/operator,
-   :actions [],
-   :from :state/bid-placed,
+  {:name :transition/decline-bid
+   :actor :actor.role/operator
+   :actions []
+   :from :state/bid-placed
    :to :state/bid-declined}
-  {:name :transition/request-payment,
-   :actor :actor.role/customer,
-   :privileged? true,
-   :actions
-   [{:name :action/update-protected-data}
-    {:name :action/privileged-set-line-items}
-    {:name :action/stripe-create-payment-intent}],
-   :from :state/bid-accepted,
-   :to :state/pending-payment}
-  {:name :transition/expire-payment-window,
-   :at
-   {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/bid-accepted]}
-     {:fn/period ["P2D"]}]},
-   :actions [],
-   :from :state/bid-accepted,
-   :to :state/payment-expired}
-  {:name :transition/confirm-payment,
-   :actor :actor.role/customer,
-   :actions
-   [{:name :action/stripe-confirm-payment-intent}
-    {:name :action/stripe-capture-payment-intent}],
-   :from :state/pending-payment,
-   :to :state/purchased}
-  {:name :transition/expire-payment,
-   :at
-   {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/pending-payment]}
-     {:fn/period ["PT15M"]}]},
-   :actions
-   [{:name :action/calculate-full-refund}
-    {:name :action/stripe-refund-payment}],
-   :from :state/pending-payment,
-   :to :state/payment-expired}
-  {:name :transition/mark-received-from-purchased,
-   :actor :actor.role/customer,
-   :actions [{:name :action/stripe-create-payout}],
-   :from :state/purchased,
-   :to :state/received}
-  {:name :transition/mark-delivered,
-   :actor :actor.role/provider,
-   :actions [],
-   :from :state/purchased,
-   :to :state/delivered}
-  {:name :transition/operator-mark-delivered,
-   :actor :actor.role/operator,
-   :actions [],
-   :from :state/purchased,
-   :to :state/delivered}
-  {:name :transition/mark-received,
-   :actor :actor.role/customer,
-   :actions [{:name :action/stripe-create-payout}],
-   :from :state/delivered,
-   :to :state/received}
-  {:name :transition/auto-mark-received,
-   :at
-   {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/delivered]}
-     {:fn/period ["P14D"]}]},
-   :actions [{:name :action/stripe-create-payout}],
-   :from :state/delivered,
-   :to :state/received}
-  {:name :transition/dispute,
-   :actor :actor.role/customer,
-   :actions [{:name :action/update-protected-data}],
-   :from :state/delivered,
+  {:name :transition/confirm-by-customer
+   :actor :actor.role/customer
+   :actions []
+   :from :state/bid-accepted
+   :to :state/confirmed-by-customer}
+  {:name :transition/confirm-by-provider
+   :actor :actor.role/provider
+   :actions []
+   :from :state/bid-accepted
+   :to :state/confirmed-by-provider}
+  {:name :transition/confirm-2-by-provider
+   :actor :actor.role/provider
+   :actions []
+   :from :state/confirmed-by-customer
+   :to :state/confirmed}
+  {:name :transition/confirm-2-by-customer
+   :actor :actor.role/customer
+   :actions []
+   :from :state/confirmed-by-provider
+   :to :state/confirmed}
+  {:name :transition/operator-dispute
+   :actor :actor.role/operator
+   :actions [{:name :action/privileged-update-metadata}]
+   :from :state/bid-accepted
    :to :state/disputed}
-  {:name :transition/operator-dispute,
-   :actor :actor.role/operator,
-   :actions [],
-   :from :state/delivered,
+  {:name :transition/operator-dispute-after-customer-confirmed
+   :actor :actor.role/operator
+   :actions [{:name :action/privileged-update-metadata}]
+   :from :state/confirmed-by-customer
    :to :state/disputed}
-  {:name :transition/mark-received-from-disputed,
-   :actor :actor.role/operator,
-   :actions [{:name :action/stripe-create-payout}],
-   :from :state/disputed,
-   :to :state/received}
-  {:name :transition/cancel,
-   :actor :actor.role/operator,
-   :actions
-   [{:name :action/calculate-full-refund}
-    {:name :action/stripe-refund-payment}],
-   :from :state/purchased,
-   :to :state/canceled}
-  {:name :transition/auto-cancel,
-   :at
-   {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/purchased]}
-     {:fn/period ["P14D"]}]},
-   :actions
-   [{:name :action/calculate-full-refund}
-    {:name :action/stripe-refund-payment}],
-   :from :state/purchased,
-   :to :state/canceled}
-  {:name :transition/cancel-from-disputed,
-   :actor :actor.role/operator,
-   :actions
-   [{:name :action/calculate-full-refund}
-    {:name :action/stripe-refund-payment}],
-   :from :state/disputed,
-   :to :state/canceled}
-  {:name :transition/auto-cancel-from-disputed,
-   :at
-   {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/disputed]}
-     {:fn/period ["P60D"]}]},
-   :actions
-   [{:name :action/calculate-full-refund}
-    {:name :action/stripe-refund-payment}],
-   :from :state/disputed,
-   :to :state/canceled}
-  {:name :transition/auto-complete,
-   :at {:fn/timepoint [:time/first-entered-state :state/received]},
-   :actions [],
-   :from :state/received,
+  {:name :transition/operator-dispute-after-provider-confirmed
+   :actor :actor.role/operator
+   :actions [{:name :action/privileged-update-metadata}]
+   :from :state/confirmed-by-provider
+   :to :state/disputed}
+  {:name :transition/operator-complete
+   :actor :actor.role/operator
+   :actions [{:name :action/privileged-update-metadata}]
+   :from :state/disputed
+   :to :state/confirmed}
+  {:name :transition/operator-cancel-from-disputed
+   :actor :actor.role/operator
+   :actions [{:name :action/privileged-update-metadata}]
+   :from :state/disputed
+   :to :state/cancelled}
+  {:name :transition/operator-cancel
+   :actor :actor.role/operator
+   :actions [{:name :action/privileged-update-metadata}]
+   :from :state/bid-accepted
+   :to :state/cancelled}
+  {:name :transition/complete
+   :at {:fn/timepoint [:time/first-entered-state :state/confirmed]}
+   :actions []
+   :from :state/confirmed
    :to :state/completed}
-  {:name :transition/vouch-1-by-customer,
-   :actor :actor.role/customer,
-   :privileged? true,
-   :actions [{:name :action/privileged-update-metadata}],
-   :from :state/completed,
+  {:name :transition/vouch-1-by-customer
+   :actor :actor.role/customer
+   :privileged? true
+   :actions [{:name :action/privileged-update-metadata}]
+   :from :state/completed
    :to :state/vouched-by-customer}
-  {:name :transition/vouch-1-by-provider,
-   :actor :actor.role/provider,
-   :privileged? true,
-   :actions [{:name :action/privileged-update-metadata}],
-   :from :state/completed,
+  {:name :transition/vouch-1-by-provider
+   :actor :actor.role/provider
+   :privileged? true
+   :actions [{:name :action/privileged-update-metadata}]
+   :from :state/completed
    :to :state/vouched-by-provider}
-  {:name :transition/vouch-2-by-customer,
-   :actor :actor.role/customer,
-   :privileged? true,
-   :actions [{:name :action/privileged-update-metadata}],
-   :from :state/vouched-by-provider,
+  {:name :transition/vouch-2-by-customer
+   :actor :actor.role/customer
+   :privileged? true
+   :actions [{:name :action/privileged-update-metadata}]
+   :from :state/vouched-by-provider
    :to :state/vouched}
-  {:name :transition/vouch-2-by-provider,
-   :actor :actor.role/provider,
-   :privileged? true,
-   :actions [{:name :action/privileged-update-metadata}],
-   :from :state/vouched-by-customer,
+  {:name :transition/vouch-2-by-provider
+   :actor :actor.role/provider
+   :privileged? true
+   :actions [{:name :action/privileged-update-metadata}]
+   :from :state/vouched-by-customer
    :to :state/vouched}
-  {:name :transition/expire-vouch-period,
-   :at
-   {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/completed]}
-     {:fn/period ["P21D"]}]},
-   :actions [],
-   :from :state/completed,
+  {:name :transition/expire-vouch-period
+   :at {:fn/plus [{:fn/timepoint [:time/first-entered-state :state/completed]} {:fn/period ["P21D"]}]}
+   :actions []
+   :from :state/completed
    :to :state/vouched}
-  {:name :transition/expire-provider-vouch-period,
-   :at
-   {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/completed]}
-     {:fn/period ["P21D"]}]},
-   :actions [],
-   :from :state/vouched-by-customer,
+  {:name :transition/expire-provider-vouch-period
+   :at {:fn/plus [{:fn/timepoint [:time/first-entered-state :state/completed]} {:fn/period ["P21D"]}]}
+   :actions []
+   :from :state/vouched-by-customer
    :to :state/vouched}
-  {:name :transition/expire-customer-vouch-period,
-   :at
-   {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/completed]}
-     {:fn/period ["P21D"]}]},
-   :actions [],
-   :from :state/vouched-by-provider,
+  {:name :transition/expire-customer-vouch-period
+   :at {:fn/plus [{:fn/timepoint [:time/first-entered-state :state/completed]} {:fn/period ["P21D"]}]}
+   :actions []
+   :from :state/vouched-by-provider
    :to :state/vouched}],
  :notifications
- [{:name :notification/auction-bid-won,
-   :on :transition/accept-bid,
-   :to :actor.role/customer,
+ [{:name :notification/auction-bid-won
+   :on :transition/accept-bid
+   :to :actor.role/customer
    :template :auction-bid-won}
-  {:name :notification/auction-ended-provider,
-   :on :transition/accept-bid,
-   :to :actor.role/provider,
+  {:name :notification/auction-ended-provider
+   :on :transition/accept-bid
+   :to :actor.role/provider
    :template :auction-ended-provider}
-  {:name :notification/auction-bid-lost,
-   :on :transition/decline-bid,
-   :to :actor.role/customer,
+  {:name :notification/auction-bid-lost
+   :on :transition/decline-bid
+   :to :actor.role/customer
    :template :auction-bid-lost}
-  ;; Sent only if the winner hasn't started paying 24 hours after winning
-  {:name :notification/auction-payment-reminder,
-   :on :transition/accept-bid,
-   :at
-   {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/bid-accepted]}
-     {:fn/period ["P1D"]}]},
-   :to :actor.role/customer,
-   :template :auction-payment-reminder}
-  {:name :notification/auction-payment-window-expired-customer,
-   :on :transition/expire-payment-window,
-   :to :actor.role/customer,
-   :template :auction-payment-window-expired-customer}
-  {:name :notification/auction-payment-window-expired-provider,
-   :on :transition/expire-payment-window,
-   :to :actor.role/provider,
-   :template :auction-payment-window-expired-provider}
-  {:name :notification/order-receipt,
-   :on :transition/confirm-payment,
-   ;; This notification is delayed to give the customer a chance to verify their
-   ;; email address, in case they are a new customer.
-   :at
-   {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/purchased]}
-     {:fn/period ["PT15M"]}]},
-   :to :actor.role/customer,
-   :template :purchase-order-receipt}
-  {:name :notification/purchase-new-order,
-   :on :transition/confirm-payment,
-   :to :actor.role/provider,
-   :template :purchase-new-order}
-  {:name :notification/shipping-reminder,
-   :on :transition/confirm-payment,
-   :at
-   {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/purchased]}
-     {:fn/period ["P3D"]}]},
-   :to :actor.role/provider,
-   :template :purchase-shipping-reminder}
-  {:name :notification/order-marked-as-delivered,
-   :on :transition/mark-delivered,
-   :to :actor.role/customer,
-   :template :purchase-order-marked-as-delivered}
-  {:name
-   :notification/purchase-order-operator-marked-as-delivered-to-customer,
-   :on :transition/operator-mark-delivered,
-   :to :actor.role/customer,
-   :template :purchase-order-marked-as-delivered}
-  {:name
-   :notification/purchase-order-operator-marked-as-delivered-to-provider,
-   :on :transition/operator-mark-delivered,
-   :to :actor.role/provider,
-   :template :purchase-order-operator-marked-as-delivered}
-  {:name :notification/purchase-mark-order-received-reminder,
-   :on :transition/mark-delivered,
-   :at
-   {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/delivered]}
-     {:fn/period ["P12D"]}]},
-   :to :actor.role/customer,
-   :template :purchase-mark-order-received-reminder}
-  {:name :notification/order-marked-as-received-from-purchased,
-   :on :transition/mark-received-from-purchased,
-   :to :actor.role/provider,
-   :template :purchase-order-marked-as-received}
-  {:name :notification/order-marked-as-received,
-   :on :transition/mark-received,
-   :to :actor.role/provider,
-   :template :purchase-order-marked-as-received}
-  {:name :notification/shipping-time-expired,
-   :on :transition/auto-cancel,
-   :to :actor.role/customer,
-   :template :purchase-shipping-time-expired-customer}
-  {:name :notification/order-shipping-time-expired,
-   :on :transition/auto-cancel,
-   :to :actor.role/provider,
-   :template :purchase-shipping-time-expired-provider}
-  {:name :notification/purchase-canceled,
-   :on :transition/cancel,
-   :to :actor.role/customer,
-   :template :purchase-order-canceled-to-customer}
-  {:name :notification/order-canceled,
-   :on :transition/cancel,
-   :to :actor.role/provider,
-   :template :purchase-order-canceled-to-provider}
-  {:name :notification/purchase-order-auto-marked-as-received-customer,
-   :on :transition/auto-mark-received,
-   :to :actor.role/customer,
-   :template :purchase-order-auto-marked-as-received-customer}
-  {:name :notification/purchase-order-auto-marked-as-received-provider,
-   :on :transition/auto-mark-received,
-   :to :actor.role/provider,
-   :template :purchase-order-auto-marked-as-received-provider}
-  {:name :notification/order-disputed,
-   :on :transition/dispute,
-   :to :actor.role/provider,
-   :template :purchase-order-disputed}
-  {:name :notification/purchase-order-operator-disputed-to-customer,
-   :on :transition/operator-dispute,
-   :to :actor.role/customer,
-   :template :purchase-order-operator-disputed}
-  {:name :notification/purchase-order-operator-disputed-to-provider,
-   :on :transition/operator-dispute,
-   :to :actor.role/provider,
-   :template :purchase-order-disputed}
-  {:name :notification/order-received-from-disputed-customer,
-   :on :transition/mark-received-from-disputed,
-   :to :actor.role/customer,
-   :template :purchase-order-received-from-disputed-customer}
-  {:name :notification/order-received-from-disputed-provider,
-   :on :transition/mark-received-from-disputed,
-   :to :actor.role/provider,
-   :template :purchase-order-received-from-disputed-provider}
-  {:name :notification/canceled-from-disputed-customer,
-   :on :transition/cancel-from-disputed,
-   :to :actor.role/customer,
-   :template :purchase-order-canceled-from-disputed-customer}
-  {:name :notification/canceled-from-disputed-provider,
-   :on :transition/cancel-from-disputed,
-   :to :actor.role/provider,
-   :template :purchase-order-canceled-from-disputed-provider}
-  {:name :notification/auto-canceled-from-disputed-customer,
-   :on :transition/auto-cancel-from-disputed,
-   :to :actor.role/customer,
-   :template :purchase-order-auto-canceled-from-disputed-customer}
-  {:name :notification/auto-canceled-from-disputed-provider,
-   :on :transition/auto-cancel-from-disputed,
-   :to :actor.role/provider,
-   :template :purchase-order-auto-canceled-from-disputed-provider}
-  {:name :notification/vouch-period-start-provider,
-   :on :transition/auto-complete,
-   :to :actor.role/provider,
-   :template :vouch-wanted-provider}
-  {:name :notification/vouch-period-start-customer,
-   :on :transition/auto-complete,
-   :to :actor.role/customer,
+  {:name :notification/auction-contact-reminder
+   :on :transition/accept-bid
+   :to :actor.role/customer
+   :template :auction-contact-reminder
+   :at {:fn/plus [{:fn/timepoint [:time/first-entered-state :state/bid-accepted]} {:fn/period ["P1D"]}]}}
+  {:name :notification/confirm-reminder-customer-day-7-accept-bid
+   :on :transition/accept-bid
+   :to :actor.role/customer
+   :template :deal-confirm-reminder-customer
+   :at {:fn/plus [{:fn/timepoint [:time/first-entered-state :state/bid-accepted]} {:fn/period ["P7D"]}]}}
+  {:name :notification/confirm-reminder-customer-day-14-accept-bid
+   :on :transition/accept-bid
+   :to :actor.role/customer
+   :template :deal-confirm-reminder-customer
+   :at {:fn/plus [{:fn/timepoint [:time/first-entered-state :state/bid-accepted]} {:fn/period ["P14D"]}]}}
+  {:name :notification/confirm-reminder-provider-day-7-accept-bid
+   :on :transition/accept-bid
+   :to :actor.role/provider
+   :template :deal-confirm-reminder-provider
+   :at {:fn/plus [{:fn/timepoint [:time/first-entered-state :state/bid-accepted]} {:fn/period ["P7D"]}]}}
+  {:name :notification/confirm-reminder-provider-day-14-accept-bid
+   :on :transition/accept-bid
+   :to :actor.role/provider
+   :template :deal-confirm-reminder-provider
+   :at {:fn/plus [{:fn/timepoint [:time/first-entered-state :state/bid-accepted]} {:fn/period ["P14D"]}]}}
+  {:name :notification/confirmed-by-customer
+   :on :transition/confirm-by-customer
+   :to :actor.role/provider
+   :template :deal-confirmed-provider}
+  {:name :notification/confirm-reminder-provider-day-7-after-customer
+   :on :transition/confirm-by-customer
+   :to :actor.role/provider
+   :template :deal-confirm-reminder-provider
+   :at {:fn/ignore-if-past [{:fn/plus [{:fn/timepoint [:time/first-entered-state :state/bid-accepted]} {:fn/period ["P7D"]}]}]}}
+  {:name :notification/confirm-reminder-provider-day-14-after-customer
+   :on :transition/confirm-by-customer
+   :to :actor.role/provider
+   :template :deal-confirm-reminder-provider
+   :at {:fn/ignore-if-past [{:fn/plus [{:fn/timepoint [:time/first-entered-state :state/bid-accepted]} {:fn/period ["P14D"]}]}]}}
+  {:name :notification/confirmed-by-provider
+   :on :transition/confirm-by-provider
+   :to :actor.role/customer
+   :template :deal-confirmed-customer}
+  {:name :notification/confirm-reminder-customer-day-7-after-provider
+   :on :transition/confirm-by-provider
+   :to :actor.role/customer
+   :template :deal-confirm-reminder-customer
+   :at {:fn/ignore-if-past [{:fn/plus [{:fn/timepoint [:time/first-entered-state :state/bid-accepted]} {:fn/period ["P7D"]}]}]}}
+  {:name :notification/confirm-reminder-customer-day-14-after-provider
+   :on :transition/confirm-by-provider
+   :to :actor.role/customer
+   :template :deal-confirm-reminder-customer
+   :at {:fn/ignore-if-past [{:fn/plus [{:fn/timepoint [:time/first-entered-state :state/bid-accepted]} {:fn/period ["P14D"]}]}]}}
+  {:name :notification/operator-dispute-customer
+   :on :transition/operator-dispute
+   :to :actor.role/customer
+   :template :deal-disputed-customer}
+  {:name :notification/operator-dispute-provider
+   :on :transition/operator-dispute
+   :to :actor.role/provider
+   :template :deal-disputed-provider}
+  {:name :notification/operator-dispute-after-customer-confirmed-customer
+   :on :transition/operator-dispute-after-customer-confirmed
+   :to :actor.role/customer
+   :template :deal-disputed-customer}
+  {:name :notification/operator-dispute-after-customer-confirmed-provider
+   :on :transition/operator-dispute-after-customer-confirmed
+   :to :actor.role/provider
+   :template :deal-disputed-provider}
+  {:name :notification/operator-dispute-after-provider-confirmed-customer
+   :on :transition/operator-dispute-after-provider-confirmed
+   :to :actor.role/customer
+   :template :deal-disputed-customer}
+  {:name :notification/operator-dispute-after-provider-confirmed-provider
+   :on :transition/operator-dispute-after-provider-confirmed
+   :to :actor.role/provider
+   :template :deal-disputed-provider}
+  {:name :notification/operator-cancel-customer
+   :on :transition/operator-cancel
+   :to :actor.role/customer
+   :template :deal-cancelled-customer}
+  {:name :notification/operator-cancel-provider
+   :on :transition/operator-cancel
+   :to :actor.role/provider
+   :template :deal-cancelled-provider}
+  {:name :notification/operator-cancel-from-disputed-customer
+   :on :transition/operator-cancel-from-disputed
+   :to :actor.role/customer
+   :template :deal-cancelled-customer}
+  {:name :notification/operator-cancel-from-disputed-provider
+   :on :transition/operator-cancel-from-disputed
+   :to :actor.role/provider
+   :template :deal-cancelled-provider}
+  {:name :notification/vouch-period-start-customer
+   :on :transition/complete
+   :to :actor.role/customer
    :template :vouch-wanted-customer}
-  {:name :notification/vouch-reminder-customer-day-7,
-   :on :transition/auto-complete,
-   :at
-   {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/completed]}
-     {:fn/period ["P7D"]}]},
-   :to :actor.role/customer,
-   :template :vouch-reminder-customer}
-  {:name :notification/vouch-reminder-customer-day-14,
-   :on :transition/auto-complete,
-   :at
-   {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/completed]}
-     {:fn/period ["P14D"]}]},
-   :to :actor.role/customer,
-   :template :vouch-reminder-customer}
-  {:name :notification/vouch-reminder-customer-day-20,
-   :on :transition/auto-complete,
-   :at
-   {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/completed]}
-     {:fn/period ["P20D"]}]},
-   :to :actor.role/customer,
-   :template :vouch-reminder-customer}
-  {:name :notification/vouch-reminder-provider-day-7,
-   :on :transition/auto-complete,
-   :at
-   {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/completed]}
-     {:fn/period ["P7D"]}]},
-   :to :actor.role/provider,
-   :template :vouch-reminder-provider}
-  {:name :notification/vouch-reminder-provider-day-14,
-   :on :transition/auto-complete,
-   :at
-   {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/completed]}
-     {:fn/period ["P14D"]}]},
-   :to :actor.role/provider,
-   :template :vouch-reminder-provider}
-  {:name :notification/vouch-reminder-provider-day-20,
-   :on :transition/auto-complete,
-   :at
-   {:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/completed]}
-     {:fn/period ["P20D"]}]},
-   :to :actor.role/provider,
-   :template :vouch-reminder-provider}
-  {:name :notification/vouch-reminder-provider-after-customer-day-7,
-   :on :transition/vouch-1-by-customer,
-   :at
-   {:fn/ignore-if-past [{:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/completed]}
-     {:fn/period ["P7D"]}]}]},
-   :to :actor.role/provider,
-   :template :vouch-reminder-provider}
-  {:name :notification/vouch-reminder-provider-after-customer-day-14,
-   :on :transition/vouch-1-by-customer,
-   :at
-   {:fn/ignore-if-past [{:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/completed]}
-     {:fn/period ["P14D"]}]}]},
-   :to :actor.role/provider,
-   :template :vouch-reminder-provider}
-  {:name :notification/vouch-reminder-provider-after-customer-day-20,
-   :on :transition/vouch-1-by-customer,
-   :at
-   {:fn/ignore-if-past [{:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/completed]}
-     {:fn/period ["P20D"]}]}]},
-   :to :actor.role/provider,
-   :template :vouch-reminder-provider}
-  {:name :notification/vouch-reminder-customer-after-provider-day-7,
-   :on :transition/vouch-1-by-provider,
-   :at
-   {:fn/ignore-if-past [{:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/completed]}
-     {:fn/period ["P7D"]}]}]},
-   :to :actor.role/customer,
-   :template :vouch-reminder-customer}
-  {:name :notification/vouch-reminder-customer-after-provider-day-14,
-   :on :transition/vouch-1-by-provider,
-   :at
-   {:fn/ignore-if-past [{:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/completed]}
-     {:fn/period ["P14D"]}]}]},
-   :to :actor.role/customer,
-   :template :vouch-reminder-customer}
-  {:name :notification/vouch-reminder-customer-after-provider-day-20,
-   :on :transition/vouch-1-by-provider,
-   :at
-   {:fn/ignore-if-past [{:fn/plus
-    [{:fn/timepoint [:time/first-entered-state :state/completed]}
-     {:fn/period ["P20D"]}]}]},
-   :to :actor.role/customer,
-   :template :vouch-reminder-customer}]}
+  {:name :notification/vouch-reminder-customer-day-7
+   :on :transition/complete
+   :to :actor.role/customer
+   :template :vouch-reminder-customer
+   :at {:fn/plus [{:fn/timepoint [:time/first-entered-state :state/completed]} {:fn/period ["P7D"]}]}}
+  {:name :notification/vouch-reminder-customer-day-7-after-provider
+   :on :transition/vouch-1-by-provider
+   :to :actor.role/customer
+   :template :vouch-reminder-customer
+   :at {:fn/ignore-if-past [{:fn/plus [{:fn/timepoint [:time/first-entered-state :state/completed]} {:fn/period ["P7D"]}]}]}}
+  {:name :notification/vouch-reminder-customer-day-14
+   :on :transition/complete
+   :to :actor.role/customer
+   :template :vouch-reminder-customer
+   :at {:fn/plus [{:fn/timepoint [:time/first-entered-state :state/completed]} {:fn/period ["P14D"]}]}}
+  {:name :notification/vouch-reminder-customer-day-14-after-provider
+   :on :transition/vouch-1-by-provider
+   :to :actor.role/customer
+   :template :vouch-reminder-customer
+   :at {:fn/ignore-if-past [{:fn/plus [{:fn/timepoint [:time/first-entered-state :state/completed]} {:fn/period ["P14D"]}]}]}}
+  {:name :notification/vouch-reminder-customer-day-20
+   :on :transition/complete
+   :to :actor.role/customer
+   :template :vouch-reminder-customer
+   :at {:fn/plus [{:fn/timepoint [:time/first-entered-state :state/completed]} {:fn/period ["P20D"]}]}}
+  {:name :notification/vouch-reminder-customer-day-20-after-provider
+   :on :transition/vouch-1-by-provider
+   :to :actor.role/customer
+   :template :vouch-reminder-customer
+   :at {:fn/ignore-if-past [{:fn/plus [{:fn/timepoint [:time/first-entered-state :state/completed]} {:fn/period ["P20D"]}]}]}}
+  {:name :notification/vouch-period-start-provider
+   :on :transition/complete
+   :to :actor.role/provider
+   :template :vouch-wanted-provider}
+  {:name :notification/vouch-reminder-provider-day-7
+   :on :transition/complete
+   :to :actor.role/provider
+   :template :vouch-reminder-provider
+   :at {:fn/plus [{:fn/timepoint [:time/first-entered-state :state/completed]} {:fn/period ["P7D"]}]}}
+  {:name :notification/vouch-reminder-provider-day-7-after-customer
+   :on :transition/vouch-1-by-customer
+   :to :actor.role/provider
+   :template :vouch-reminder-provider
+   :at {:fn/ignore-if-past [{:fn/plus [{:fn/timepoint [:time/first-entered-state :state/completed]} {:fn/period ["P7D"]}]}]}}
+  {:name :notification/vouch-reminder-provider-day-14
+   :on :transition/complete
+   :to :actor.role/provider
+   :template :vouch-reminder-provider
+   :at {:fn/plus [{:fn/timepoint [:time/first-entered-state :state/completed]} {:fn/period ["P14D"]}]}}
+  {:name :notification/vouch-reminder-provider-day-14-after-customer
+   :on :transition/vouch-1-by-customer
+   :to :actor.role/provider
+   :template :vouch-reminder-provider
+   :at {:fn/ignore-if-past [{:fn/plus [{:fn/timepoint [:time/first-entered-state :state/completed]} {:fn/period ["P14D"]}]}]}}
+  {:name :notification/vouch-reminder-provider-day-20
+   :on :transition/complete
+   :to :actor.role/provider
+   :template :vouch-reminder-provider
+   :at {:fn/plus [{:fn/timepoint [:time/first-entered-state :state/completed]} {:fn/period ["P20D"]}]}}
+  {:name :notification/vouch-reminder-provider-day-20-after-customer
+   :on :transition/vouch-1-by-customer
+   :to :actor.role/provider
+   :template :vouch-reminder-provider
+   :at {:fn/ignore-if-past [{:fn/plus [{:fn/timepoint [:time/first-entered-state :state/completed]} {:fn/period ["P20D"]}]}]}}]}

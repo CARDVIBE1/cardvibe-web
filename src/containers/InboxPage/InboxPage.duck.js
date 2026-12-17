@@ -36,10 +36,9 @@ const inboxPageSlice = createSlice({
         state.fetchOrdersOrSalesError = null;
       })
       .addCase(loadDataThunk.fulfilled, (state, action) => {
-        // CardVibe: a trade's second transaction (T2, on the offered card) opens the trade (T1),
-        // so the inbox lists each trade once
+        // CardVibe: transactions of the retired trade process (Dev tests) aren't listed
         const transactions = action.payload.data.data.filter(
-          tx => !tx.attributes.metadata?.tradeTransactionId
+          tx => tx.attributes.processName !== 'cardvibe-trade'
         );
         state.fetchInProgress = false;
         state.transactionRefs = entityRefs(transactions);

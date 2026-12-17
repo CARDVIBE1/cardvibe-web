@@ -51,6 +51,23 @@ describe('ending an auction', () => {
     expect(sharetribe.closeListing).toHaveBeenCalledWith(LISTING_ID);
   });
 
+  it("sets the winner's own earlier bids aside instead of declining them", async () => {
+    sharetribe.queryTransactions.mockResolvedValue({
+      data: [
+        bidTransaction('bid-low', 1500, '2026-12-10T01:00:00Z', 'member-a'),
+        bidTransaction('bid-mid', 2000, '2026-12-10T02:00:00Z', 'member-b'),
+        bidTransaction('bid-high', 2500, '2026-12-10T03:00:00Z', 'member-a'),
+      ],
+      meta: { totalPages: 1 },
+    });
+    await settleAuction(LISTING_ID);
+    expect(transitionsMade()).toEqual([
+      ['bid-mid', 'transition/decline-bid'],
+      ['bid-low', 'transition/supersede-bid'],
+      ['bid-high', 'transition/accept-bid'],
+    ]);
+  });
+
   it('closes an auction without bids', async () => {
     sharetribe.queryTransactions.mockResolvedValue({ data: [], meta: { totalPages: 1 } });
 

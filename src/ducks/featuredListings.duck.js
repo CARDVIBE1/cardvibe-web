@@ -68,6 +68,7 @@ const fetchFeaturedListingsPayloadCreator = async (arg, thunkAPI) => {
           'publicData.priceVariationsEnabled',
           'publicData.priceVariants',
           // Auctions: the time left, the current bid and the bid count on listing cards
+          'publicData.deal_mode',
           'publicData.auctionStartsAt',
           'publicData.auctionEndsAt',
           'metadata.auctionHighestBid',

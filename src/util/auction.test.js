@@ -11,6 +11,7 @@ import {
   isAuctionListing,
   listingBidderKey,
   splitDuration,
+  bidStep,
 } from './auction';
 
 const { Money } = sdkTypes;
@@ -46,7 +47,7 @@ describe('auction util', () => {
     expect(getAuction(listing({ auctionEndsAt: undefined })).phase).toBe(AUCTION_PHASE_UNSET);
   });
 
-  it('starts at the starting price, then asks for A$5 more than the highest bid', () => {
+  it('starts at the starting price, then asks for the next step above the highest bid', () => {
     expect(getAuction(listing(), STARTS * 1000)).toMatchObject({
       bidCount: 0,
       highestBid: null,
@@ -61,8 +62,15 @@ describe('auction util', () => {
     expect(getAuction(withBids, STARTS * 1000)).toMatchObject({
       bidCount: 2,
       highestBid: 1750,
-      minimumBid: 2250,
+      minimumBid: 1850,
     });
+  });
+
+  it('steps A$1 below A$50, A$2 from A$50 to A$99.99 and A$5 from A$100', () => {
+    expect(bidStep(4999)).toBe(100);
+    expect(bidStep(5000)).toBe(200);
+    expect(bidStep(9999)).toBe(200);
+    expect(bidStep(10000)).toBe(500);
   });
 
   it('reads the summary that listing cards load', () => {

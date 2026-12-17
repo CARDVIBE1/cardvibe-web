@@ -2,6 +2,7 @@ const {
   auctionMetadata,
   checkBid,
   currentBids,
+  endAfterBid,
   isAuctionListing,
   minimumBidAmount,
   rankBids,
@@ -20,7 +21,6 @@ const check = (overrides = {}) =>
     bidderKey: 'key-bidder-1',
     amount: 1000,
     now: DURING,
-    sellerCanBePaid: true,
     ...overrides,
   });
 
@@ -44,9 +44,17 @@ describe('auction policy', () => {
     expect(isAuctionListing(null)).toBe(false);
   });
 
-  it('takes the starting price as the first minimum, then the highest bid plus A$5', () => {
+  it('takes the starting price as the first minimum, then the highest bid plus its step', () => {
     expect(minimumBidAmount(auctionListing({ priceAmount: 1250 }))).toBe(1250);
-    expect(minimumBidAmount(auctionListing({ bids: [bid(1500), bid(2000)] }))).toBe(2500);
+    expect(minimumBidAmount(auctionListing({ bids: [bid(1500), bid(2000)] }))).toBe(2100);
+  });
+
+  it('grows the step with the highest bid: A$1 below A$50, A$2 below A$100, then A$5', () => {
+    const minimumAfter = amount => minimumBidAmount(auctionListing({ bids: [bid(amount)] }));
+    expect(minimumAfter(4999)).toBe(5099);
+    expect(minimumAfter(5000)).toBe(5200);
+    expect(minimumAfter(9999)).toBe(10199);
+    expect(minimumAfter(10000)).toBe(10500);
   });
 
   it('ignores bids saved for an earlier run of the auction', () => {
@@ -65,13 +73,13 @@ describe('auction policy', () => {
     const listing = auctionListing({ bids: [bid(1500)] });
     let error;
     try {
-      check({ listing, amount: 1999 });
+      check({ listing, amount: 1599 });
     } catch (e) {
       error = e;
     }
     expect(error.code).toBe('auction-bid-too-low');
     expect(error.status).toBe(409);
-    expect(error.details.minimumBid).toBe(2000);
+    expect(error.details.minimumBid).toBe(1600);
     expect(error.details.auction).toMatchObject({ auctionBidCount: 1, auctionHighestBid: 1500 });
   });
 
@@ -85,15 +93,18 @@ describe('auction policy', () => {
     expect(codeOf(() => check({ now: ENDS_AT }))).toBe('auction-ended');
   });
 
-  it('refuses a second bid from the same member', () => {
-    const listing = auctionListing({ bids: [bid(1500, 'key-bidder-1')] });
-    expect(codeOf(() => check({ listing, amount: 5000 }))).toBe('auction-already-bid');
+  it('lets a member bid again, but not against their own highest bid', () => {
+    const leading = auctionListing({ bids: [bid(1500, 'key-bidder-1')] });
+    expect(codeOf(() => check({ listing: leading, amount: 5000 }))).toBe('auction-already-highest');
+    const outbid = auctionListing({ bids: [bid(1500, 'key-bidder-1'), bid(2000, 'key-other')] });
+    expect(check({ listing: outbid, amount: 2100 })).toHaveLength(2);
   });
 
-  it('refuses bids while the seller has no payout details', () => {
-    expect(codeOf(() => check({ sellerCanBePaid: false }))).toBe('auction-seller-payouts-missing');
-    // An auction that has ended says so first
-    expect(codeOf(() => check({ sellerCanBePaid: false, now: ENDS_AT }))).toBe('auction-ended');
+  it('moves the end to 2 minutes after a bid in the last 2 minutes', () => {
+    expect(endAfterBid(1000, 850)).toBe(1000);
+    expect(endAfterBid(1000, 880)).toBe(1000);
+    expect(endAfterBid(1000, 900)).toBe(1020);
+    expect(endAfterBid(1000, 999)).toBe(1119);
   });
 
   it("refuses the seller's own bid", () => {
@@ -117,6 +128,9 @@ describe('auction policy', () => {
       auctionBidCount: 2,
       auctionHighestBid: 2500,
     });
+    expect(auctionMetadata(auctionListing(), [bid(1500)], ENDS_AT + 60).auctionEndsAt).toBe(
+      ENDS_AT + 60
+    );
     expect(auctionMetadata(auctionListing(), [])).toMatchObject({
       auctionBidCount: 0,
       auctionHighestBid: null,

@@ -24,7 +24,6 @@ import {
   createSlug,
 } from '../../util/urlHelpers';
 import {
-  AUCTION_PROCESS_NAME,
   OFFER,
   REQUEST,
   isBookingProcess,
@@ -211,22 +210,15 @@ export const getDerivedRenderData = ({
 
   const currentAuthor = authorAvailable ? currentListing.author : null;
   const ensuredAuthor = ensureUser(currentAuthor);
-  // Auctions take no bids until the seller can be paid
-  const isAuction = processName === AUCTION_PROCESS_NAME;
+  // CardVibe auctions and deals take no payment on CardVibe: no payout details needed
   const authorNeedsPayoutDetails =
-    ['booking', 'purchase'].includes(processType) ||
-    (isNegotiation && unitType === OFFER) ||
-    isAuction;
+    ['booking', 'purchase'].includes(processType) || (isNegotiation && unitType === OFFER);
   const noPayoutDetailsSetWithOwnListing =
     isOwnListing && (authorNeedsPayoutDetails && !currentUser?.attributes?.stripeConnected);
 
   const payoutDetailsWarning = noPayoutDetailsSetWithOwnListing ? (
     <span className={payoutDetailsWarningClassName}>
-      {isAuction ? (
-        <FormattedMessage id="ListingPage.payoutDetailsWarningAuction" />
-      ) : (
-        <FormattedMessage id="ListingPage.payoutDetailsWarning" values={{ processType }} />
-      )}
+      <FormattedMessage id="ListingPage.payoutDetailsWarning" values={{ processType }} />
       <NamedLink name="StripePayoutPage">
         <FormattedMessage id="ListingPage.payoutDetailsWarningLink" />
       </NamedLink>

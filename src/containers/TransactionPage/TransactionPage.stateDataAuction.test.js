@@ -3,77 +3,59 @@ import { getStateData } from './TransactionPage.stateData';
 
 const process = getProcess('cardvibe-auction');
 
-const intl = {
-  formatMessage: ({ id }) => id,
-  formatDate: date => date.toISOString(),
-};
+const intl = { formatMessage: ({ id }) => id, formatDate: date => date.toISOString() };
 
-const acceptedAt = new Date('2026-12-10T10:00:00.000Z');
-
-const wonBid = (publicData = { shippingEnabled: true, pickupEnabled: true }) => ({
+const bidTx = lastTransition => ({
   id: { uuid: 'tx-1' },
   type: 'transaction',
   attributes: {
     processName: 'cardvibe-auction',
-    lastTransition: 'transition/accept-bid',
-    lastTransitionedAt: acceptedAt,
+    lastTransition,
+    lastTransitionedAt: new Date('2026-12-10T10:00:00.000Z'),
     transitions: [],
   },
-  listing: { attributes: { publicData } },
+  listing: { attributes: { publicData: {} } },
 });
 
-const stateDataFor = (transaction, transactionRole, onCheckoutRedirect = jest.fn()) =>
+const stateDataFor = (lastTransition, transactionRole) =>
   getStateData(
     {
-      transaction,
+      transaction: bidTx(lastTransition),
       transactionRole,
       intl,
-      onCheckoutRedirect,
       onTransition: jest.fn(),
-      transitionInProgress: null,
-      transitionError: null,
+      onVouch: jest.fn(),
     },
     process
   );
 
 describe('auction transaction states', () => {
-  it('lets the winner pay with shipping or pickup, before the 48-hour deadline', () => {
-    const onCheckoutRedirect = jest.fn();
-    const stateData = stateDataFor(wonBid(), 'customer', onCheckoutRedirect);
-
-    expect(stateData.processState).toBe('bid-accepted');
-    expect(stateData.extraInfoValues).toEqual({ deadline: '2026-12-12T10:00:00.000Z' });
-    expect(stateData.primaryButtonProps.buttonText).toBe(
-      'TransactionPage.cardvibe-auction.customer.transition-request-payment.actionButtonShipping'
-    );
-    expect(stateData.secondaryButtonProps.buttonText).toBe(
-      'TransactionPage.cardvibe-auction.customer.transition-request-payment.actionButtonPickup'
-    );
-
-    stateData.primaryButtonProps.onAction();
-    stateData.secondaryButtonProps.onAction();
-    expect(onCheckoutRedirect.mock.calls).toEqual([
-      [{ deliveryMethod: 'shipping' }],
-      [{ deliveryMethod: 'pickup' }],
-    ]);
+  it('shows how a bid went, with no payment buttons', () => {
+    [
+      ['transition/place-bid', 'bid-placed'],
+      ['transition/supersede-bid', 'bid-superseded'],
+      ['transition/decline-bid', 'bid-declined'],
+    ].forEach(([lastTransition, state]) => {
+      const data = stateDataFor(lastTransition, 'customer');
+      expect(data.processState).toBe(state);
+      expect(data.showExtraInfo).toBe(true);
+      expect(data.showActionButtons).toBeFalsy();
+    });
   });
 
-  it('has one pay button when the seller offers one delivery method', () => {
-    const onCheckoutRedirect = jest.fn();
-    const stateData = stateDataFor(
-      wonBid({ shippingEnabled: false, pickupEnabled: true }),
-      'customer',
-      onCheckoutRedirect
-    );
-
-    expect(stateData.secondaryButtonProps).toBeUndefined();
-    stateData.primaryButtonProps.onAction();
-    expect(onCheckoutRedirect).toHaveBeenCalledWith({ deliveryMethod: 'pickup' });
+  it('hands the winning bid to the deal section: no checkout', () => {
+    ['customer', 'provider'].forEach(role => {
+      const data = stateDataFor('transition/accept-bid', role);
+      expect(data.processState).toBe('bid-accepted');
+      expect(data.showActionButtons).toBeFalsy();
+      expect(data.primaryButtonProps).toBeUndefined();
+      expect(data.showBreakDown).toBe(false);
+    });
   });
 
-  it('shows the seller the deadline without actions', () => {
-    const stateData = stateDataFor(wonBid(), 'provider');
-    expect(stateData.showActionButtons).toBeFalsy();
-    expect(stateData.extraInfoValues).toEqual({ deadline: '2026-12-12T10:00:00.000Z' });
+  it('puts a deal with a reported problem on hold, without buttons', () => {
+    const data = stateDataFor('transition/operator-dispute', 'customer');
+    expect(data.processState).toBe('disputed');
+    expect(data.showActionButtons).toBeFalsy();
   });
 });

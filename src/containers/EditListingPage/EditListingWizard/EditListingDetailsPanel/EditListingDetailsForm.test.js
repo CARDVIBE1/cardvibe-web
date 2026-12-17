@@ -102,7 +102,7 @@ describe('EditListingDetailsForm', () => {
     );
 
     // Pickup fields
-    const title = 'EditListingDetailsForm.title';
+    const title = 'EditListingDetailsForm.CardVibe.titleLabel';
     expect(screen.getByText(title)).toBeInTheDocument();
 
     const description = 'EditListingDetailsForm.description';

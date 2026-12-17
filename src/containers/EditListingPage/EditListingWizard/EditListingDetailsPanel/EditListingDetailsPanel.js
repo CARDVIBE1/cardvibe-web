@@ -23,7 +23,13 @@ import { H3, ListingLink } from '../../../../components';
 // Import modules from this directory
 import ErrorMessage from './ErrorMessage';
 import EditListingDetailsForm from './EditListingDetailsForm';
-import { SALE_LISTING_TYPE, OPEN_TO_TRADE_KEY } from '../../../../util/trades';
+import {
+  SALE_LISTING_TYPE,
+  DEAL_MODE_KEY,
+  DEAL_MODES,
+  DEAL_MODE_SALE,
+} from '../../../../util/deals';
+import { CONDITION_KEY, GRADED_FIELD_KEYS, isFieldForCondition } from '../../../../util/cardFields';
 
 import css from './EditListingDetailsPanel.module.css';
 
@@ -271,8 +277,10 @@ const getInitialValues = (
       nestedCategories,
       listingFields
     ),
-    // CardVibe: sale cards the seller opened to trades
-    [OPEN_TO_TRADE_KEY]: publicData?.[OPEN_TO_TRADE_KEY] === true ? ['true'] : [],
+    // CardVibe: how a sale card can be exchanged (sale, trade or both)
+    [DEAL_MODE_KEY]: DEAL_MODES.includes(publicData?.[DEAL_MODE_KEY])
+      ? publicData[DEAL_MODE_KEY]
+      : DEAL_MODE_SALE,
   };
 };
 
@@ -429,10 +437,18 @@ const EditListingDetailsPanel = props => {
                 unitType,
                 ...cleanedNestedCategories,
                 ...publicListingFields,
-                // Only sale cards can be open to trades; null removes it from other types
-                [OPEN_TO_TRADE_KEY]:
+                // Grading details only for graded cards; null removes them
+                ...Object.fromEntries(
+                  GRADED_FIELD_KEYS.filter(
+                    key => !isFieldForCondition(key, publicListingFields[CONDITION_KEY])
+                  ).map(key => [key, null])
+                ),
+                // Only sale cards have a deal mode; null removes it from other types
+                [DEAL_MODE_KEY]:
                   listingType === SALE_LISTING_TYPE
-                    ? (rest[OPEN_TO_TRADE_KEY] || []).includes('true')
+                    ? DEAL_MODES.includes(rest[DEAL_MODE_KEY])
+                      ? rest[DEAL_MODE_KEY]
+                      : DEAL_MODE_SALE
                     : null,
               },
               privateData: privateListingFields,

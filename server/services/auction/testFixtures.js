@@ -53,9 +53,10 @@ const auctionSeller = ({ stripeConnected = true } = {}) => ({
 /**
  * A bid's transaction as the Integration API returns it.
  */
-const bidTransaction = (id, amount, createdAt) => ({
+const bidTransaction = (id, amount, createdAt, customerId = `member-${id}`) => ({
   id: new UUID(id),
   type: 'transaction',
+  relationships: { customer: { data: { id: new UUID(customerId), type: 'user' } } },
   attributes: {
     processName: 'cardvibe-auction',
     lastTransition: 'transition/place-bid',

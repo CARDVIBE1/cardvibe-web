@@ -997,12 +997,12 @@ const resolve = (validated, defaults) => {
     ? union(hostedListingTypes, defaultListingTypes, 'listingType')
     : hostedListingTypes;
   // Listing types on custom processes are defined in code (Console can't select those processes).
-  // They come after the hosted ones, so a hosted type with the same id wins.
+  // A code type replaces a hosted type with the same id.
   const listingTypes = [
-    ...configuredListingTypes,
-    ...codeListingTypes.filter(
-      codeType => !configuredListingTypes.some(lt => lt?.listingType === codeType.listingType)
+    ...configuredListingTypes.filter(
+      lt => !codeListingTypes.some(codeType => codeType.listingType === lt?.listingType)
     ),
+    ...codeListingTypes,
   ];
   const listingFields = shouldMerge
     ? union(hostedListingFields, defaultListingFields, 'key')

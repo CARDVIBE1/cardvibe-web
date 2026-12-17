@@ -3,7 +3,13 @@ import classNames from 'classnames';
 
 import { FormattedMessage, useIntl } from '../../../util/reactIntl';
 import { getAuction, isAuctionListing } from '../../../util/auction';
-import { isOpenToTrade, SALE_LISTING_TYPE, OPEN_TO_TRADE_KEY } from '../../../util/trades';
+import {
+  dealModeOf,
+  SALE_LISTING_TYPE,
+  DEAL_MODE_KEY,
+  DEAL_MODE_TRADE,
+  DEAL_MODE_BOTH,
+} from '../../../util/deals';
 import { formatMoney } from '../../../util/currency';
 import { types as sdkTypes } from '../../../util/sdkLoader';
 import { createSlug } from '../../../util/urlHelpers';
@@ -18,7 +24,7 @@ const { Money } = sdkTypes;
 
 const CARD_VARIANTS = [CARD_IMAGE_VARIANT, `${CARD_IMAGE_VARIANT}-2x`];
 // Cards that members can trade for: sale cards the seller opened to trades
-const TRADE_SEARCH = `?pub_listingType=${SALE_LISTING_TYPE}&pub_${OPEN_TO_TRADE_KEY}=true`;
+const TRADE_SEARCH = `?pub_listingType=${SALE_LISTING_TYPE}&pub_${DEAL_MODE_KEY}=${DEAL_MODE_TRADE},${DEAL_MODE_BOTH}`;
 
 const Icon = ({ className, children }) => (
   <svg
@@ -71,8 +77,11 @@ const getBadge = listing => {
   if (isAuctionListing(listing)) {
     return { messageId: 'HomeDashboard.badgeAuction', className: css.badgeAuction };
   }
-  return isOpenToTrade(listing)
+  const mode = dealModeOf(listing);
+  return mode === DEAL_MODE_BOTH
     ? { messageId: 'HomeDashboard.badgeBoth', className: css.badgeBoth }
+    : mode === DEAL_MODE_TRADE
+    ? { messageId: 'HomeDashboard.badgeTrade', className: css.badgeTrade }
     : { messageId: 'HomeDashboard.badgeSale', className: css.badgeSale };
 };
 
